@@ -1,238 +1,94 @@
-Function Names:
-
-Play
-be
-y
-tsotSrQZSfsO
-stopPlayingLoopedSounds
-Interact
-ProcessNavigation
-updateClientPrices
-onGamepassOwned
-syncLabelSize
-OnFocusChanged
-applyKillbrickColorHue
-addSection
-OnPurchasePromptEnded
-syncState
-updateThemeSensitiveIcons
-navToBoxes
-purchaseItem
-buyPreviewedBox
-lockShop
-skipRound
-Init
-syncNavigationState
-purchaseGear
-purchaseMutator
-buyBox
-updateMenuState
-updateScrollToTop
-RemoveTab
-setBackgroundBrightness
-renderPreview
-slidePanel
-syncPanelCorner
-Setup
-updatePriceInfo
-StopAutoPlay
-returnToTop
-setTab
-getThemedProperty
-scrollTo
-Sort
-Compare
-GetSortInfo
-preProcess
-getTabs
-closeStoreGui
-getItemInfo
-newPlaylistTrack
-getEffectButtons
-tryGetEffectInfo
-getEffectsList
-getActiveTab
-OnBuy
-teardownManager
-addChild
-toggleXpBar
-getLevel
-getTotalRequiredXp
-GetRealCoins
-GetRewardFactor
-GetCoinReward
-GetCoinMultiplier
-resetManagerListeners
-tagInstance
-randomize_colors
-updateMutator
-getSkillCost
-getRequiredXp
-awaitTween
-createWindConstraint
-cleanupConstraints
-buyactivate
-toggleSkills
-updateCheckpointsState
-OnStep
-onCharacterAdded
-RemoveTagged
-verifyOwnership
-AddTagged
-formatChance
-findNearestPointOnLineArea
-updateGravity
-postProcess
-freezePart
-GetAvatarThumbnail
-GetColorFromUsername
-GetColorFromUserId
-k
-DisconnectFocusEventListeners
-CreateTab
-Open
-UpdateDefaultSubjectDistance
-purchaseStockEffect
-updateEffects
-SwitchTo
-ee
-syncSeed
-Load
-addChar
-changeIcon
-ScrollTo
-Register
-AwaitData
-GetData
-applyTheme
-hookThemeClasses
-newBoxIcon
-OnEnable
-kick
-Detach
-setValue
-syncToValue
-search
-process
-ChangePage
-UnlockState
-LockState
-Unregister
-sortGrid
-SpaceByCapitals
-StringListContains
-SeparateArguments
-AwaitConfigProxy
-newInputIcon
-createBreak
-shiftColor
-scaleToOffset
-offsetToScale
-finally
-catch
-andThen
-getStatus
-packResult
-createTab
-awakenScrollbar
-updateYxcles
-setupManager
-processIfManagerBelongsToCharacter
-Unload
-updateSale
-tryCreateEffectButton
-stepEdgeEffect
-CreateColumnItem
-SetVolume
-StartAutoPlay
-onSpawned
-UpdateThirdPersonTransform
-preferredInputChanged
-lookForControllerManager
-updateSkill
-triggerCostError
-Toggle
-PlayTrack
-CreatePageFromProduct
-AddPage
-Attach
-Yield
-RunFunction
-GetAll
-RemoveListNoClean
-RemoveNoClean
-once
-connect
-yielder
-runCallback
-extend
-isKind
-onUnhandledRejection
-fromEvent
-retryWithDelay
-retry
-_finalize
-_unwrap
-expect
-expectHelper
-await
-awaitHelper
-awaitStatus
-finallyReturn
-finallyCall
-_finally
-_consumerCancelled
-andThenReturn
-andThenCall
-promisify
-is
-race
-allSettled
-any
-some
-fold
-all
-_all
-try
-Close
-fromObject
-fromAssetId
-fromUri
-fromString
-show
-hide
-_resolve
-_new
-_StepInitialZoom
-updateCharacter
-Await
-WaitForChild
-hydrate
-RegisterGrid
-IsEffectEquipped
-HasEffect
-timeout
-each
-runExecutor
-_reject
-tap
-_andThen
-_try
-reject
-resolve
-FastDefer
-RemoveList
-reconnect
-getErrorChain
-lerp
-angle
-dot
-cross
-normalize
-magnitude
-writebits
-readbits
-tracerefs
-isfinite
-isinf
-isnan
+local vocab = {
+  keyword = Words("and break do else elseif end false for function goto if in local nil not or repeat return then true until while continue"),
+  global = Words([[
+    assert error warn print ipairs pairs next pcall xpcall select unpack tonumber tostring type typeof
+    rawequal rawget rawset rawlen setmetatable getmetatable collectgarbage loadstring load require
+    getfenv setfenv newproxy gcinfo coroutine string table math bit32 utf8 os debug buffer task
+    game workspace script shared plugin _G _VERSION Instance Enum Font PathWaypoint
+    Vector2 Vector3 Vector2int16 Vector3int16 CFrame UDim UDim2 Color3 BrickColor
+    NumberRange NumberSequence NumberSequenceKeypoint ColorSequence ColorSequenceKeypoint
+    Ray RaycastParams OverlapParams RaycastResult Region3 Region3int16 Rect Axes Faces PhysicalProperties
+    TweenInfo DateTime Random wait spawn delay tick time elapsedTime LoadLibrary
+    settings UserSettings stats version
+  ]]),
+  executor = Words([[
+    hookfunction hookmetamethod hookfunc newcclosure iscclosure isexecutorclosure islclosure
+    checkcaller checkclosure clonefunction clonefunc getrawmetatable setrawmetatable
+    getnamecallmethod setnamecallmethod getcallingscript getscriptclosure getscriptfunction
+    getloadedmodules getgc getreg getregistry getconnections getconnection
+    getupvalue getupvalues setupvalue setupvalues getconstant getconstants setconstant setconstants
+    getproto getprotos getstack setstack getinfo getgenv getrenv gettenv
+    getthreadidentity setthreadidentity getidentity setidentity getthreadcontext setthreadcontext
+    syn fluxus identifyexecutor getexecutorname cloneref compareinstances checkinstance
+    firesignal fireproximityprompt firetouchinterest fireclickdetector
+    getsynasset getcustomasset gethui gethiddenproperty sethiddenproperty gethiddenproperties
+    setclipboard toclipboard setrbxclipboard request http_request syn_request
+    queue_on_teleport queueonteleport Drawing WebSocket websocket
+    isfile readfile writefile appendfile loadfile dofile listfiles makefolder isfolder delfolder delfile
+    isnetworkowner protect_gui protectgui unprotect_gui getfflag setfflag getfflags
+    getinstances getnilinstances getscripts getrunningscripts getmodules
+    saveinstance decompile setfpscap getfpscap isrbxactive
+    mouse1click mouse1press mouse1release mousemoverel keypress keyrelease
+  ]]),
+  service = Words([[
+    Workspace Players Lighting ReplicatedStorage ReplicatedFirst ServerStorage ServerScriptService
+    StarterGui StarterPack StarterPlayer StarterPlayerScripts StarterCharacterScripts
+    UserInputService ContextActionService RunService TweenService HttpService TeleportService
+    MarketplaceService CollectionService PhysicsService PathfindingService TextService TextChatService
+    Chat SoundService Debris BadgeService DataStoreService MemoryStoreService MessagingService Teams
+    GuiService CoreGui CorePackages VRService HapticService ProximityPromptService AvatarEditorService
+    InsertService GroupService SocialService PolicyService LocalizationService AnalyticsService
+    TestService Stats LogService NetworkClient NetworkServer
+  ]]),
+  class = Words([[
+    Part MeshPart UnionOperation Model Folder Attachment Weld WeldConstraint Motor6D
+    HingeConstraint BallSocketConstraint AlignPosition AlignOrientation
+    BodyVelocity BodyPosition BodyGyro LinearVelocity AngularVelocity VectorForce Torque
+    Humanoid HumanoidDescription Animator Animation AnimationController Player Camera Terrain
+    ScreenGui BillboardGui SurfaceGui Frame ScrollingFrame CanvasGroup
+    TextLabel TextButton TextBox ImageLabel ImageButton ViewportFrame VideoFrame
+    UIListLayout UIGridLayout UIPadding UICorner UIStroke UIGradient UIScale
+    UIAspectRatioConstraint UISizeConstraint UIPageLayout UITableLayout
+    Sound SoundGroup ParticleEmitter Trail Beam Highlight SelectionBox
+    ClickDetector ProximityPrompt RemoteEvent RemoteFunction BindableEvent BindableFunction
+    StringValue NumberValue IntValue BoolValue ObjectValue Vector3Value CFrameValue Color3Value
+  ]]),
+  method = Words([[
+    GetService FindService FindFirstChild FindFirstChildOfClass FindFirstChildWhichIsA
+    FindFirstAncestor FindFirstAncestorOfClass WaitForChild GetChildren GetDescendants
+    GetFullName GetAncestors IsA IsDescendantOf IsAncestorOf Clone Destroy ClearAllChildren
+    GetAttribute SetAttribute GetAttributes GetAttributeChangedSignal GetPropertyChangedSignal
+    GetDebugId GetPivot PivotTo GetBoundingBox GetMass GetNetworkOwner SetNetworkOwner
+    GetPlayers GetPlayerFromCharacter GetUserThumbnailAsync GetMouse GetTouchingParts
+    GetConnectedParts GetJoints GetPlayingAnimationTracks LoadAnimation Play Stop AdjustSpeed AdjustWeight
+    Connect ConnectParallel Once Wait Disconnect Fire BindToRenderStep UnbindFromRenderStep BindToClose
+    GetState ChangeState ApplyImpulse ApplyAngularImpulse Lerp ToWorldSpace ToObjectSpace
+    PointToWorldSpace PointToObjectSpace VectorToWorldSpace VectorToObjectSpace
+    Dot Cross GetComponents GetProductInfo GetRankInGroup GetRoleInGroup IsInGroup
+    SetCore GetCore SetCoreGuiEnabled GetGuiObjectsAtPosition TweenSize TweenPosition Create
+    GetTextSize CaptureFocus ReleaseFocus IsFocused AddTag RemoveTag HasTag GetTagged
+    Raycast Blockcast Spherecast GetServerTimeNow GetMouseLocation GetFocusedTextBox
+    Move MoveTo JumpTo EquipTool UnequipTools TakeDamage LoadCharacter Kick
+  ]]),
+  event = Words([[
+    OnClientEvent OnServerEvent OnClientInvoke OnServerInvoke Changed ChildAdded ChildRemoved
+    DescendantAdded DescendantRemoving AncestryChanged Heartbeat RenderStepped Stepped
+    PreRender PreSimulation PostSimulation Touched TouchEnded Activated
+    MouseButton1Click MouseButton1Down MouseButton1Up MouseButton2Click MouseEnter MouseLeave
+    InputBegan InputEnded InputChanged FocusLost Focused PlayerAdded PlayerRemoving
+    CharacterAdded CharacterRemoving Died Triggered Destroying Completed
+  ]]),
+  remote = Words("FireServer fireServer InvokeServer invokeServer FireClient FireAllClients InvokeClient"),
+  lib = {
+    string = Words("byte char find format gmatch gsub len lower match pack packsize rep reverse split sub unpack upper"),
+    table = Words("clear clone concat create find foreach foreachi freeze getn insert isfrozen maxn move pack remove sort unpack"),
+    math = Words("abs acos asin atan atan2 ceil clamp cos cosh deg exp floor fmod frexp huge ldexp log log10 map max min modf noise pi pow rad random randomseed round sign sin sinh sqrt tan tanh"),
+    bit32 = Words("arshift band bnot bor btest bxor byteswap countlz countrz extract lrotate lshift replace rrotate rshift"),
+    utf8 = Words("char charpattern codepoint codes len offset"),
+    os = Words("clock date difftime time"),
+    coroutine = Words("close create isyieldable resume running status wrap yield"),
+    task = Words("cancel defer delay desynchronize spawn synchronize wait"),
+    buffer = Words("copy create fill fromstring len readf32 readf64 readi8 readi16 readi32 readstring readu8 readu16 readu32 tostring writef32 writef64 writei8 writei16 writei32 writestring writeu8 writeu16 writeu32"),
+    debug = Words("traceback info profilebegin profileend dumpheap getinfo getlocal setlocal getupvalue setupvalue getupvalues getregistry getmetatable gethook sethook"),
+  },
+}

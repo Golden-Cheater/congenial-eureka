@@ -1,1043 +1,238 @@
--- Script Path: game:GetService("ReplicatedStorage").client.legacyControllers.ReelController
--- Took 0.98s to decompile.
--- Executor: Delta (1.0.747.1486)
-
--- https://lua.expert
-
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
-local Players = game:GetService("Players")
-local ContentProvider = game:GetService("ContentProvider")
-local LocalPlayer = Players.LocalPlayer
-local packages = ReplicatedStorage.packages
-local Trove = require(packages.Trove)
-local Signal = require(packages.Signal)
-local Net = require(packages.Net)
-local modules = ReplicatedStorage.shared.modules
-local Hook = require(modules.Hook)
-local CustomTweens = require(modules.CustomTweens)
-local legacyControllers = ReplicatedStorage.client.legacyControllers
-local WindowController = require(legacyControllers.WindowController)
-local SettingsController = require(legacyControllers.SettingsController)
-local ProximityPromptController = require(legacyControllers.ProximityPromptController)
-local library = require(ReplicatedStorage.shared.modules.library)
-local LocalPassive = require(ReplicatedStorage.shared.modules.LocalPassive)
-local customreels = ReplicatedStorage:WaitForChild("resources"):WaitForChild("replicated"):WaitForChild("fishing"):WaitForChild("customreels")
-
-require("@self/Types")
-
-local v1 = require("@self/ReelFX")
-local FishBehavior = LocalPassive:GetSource("FishBehavior")
-local ServerInjected = LocalPassive:GetSource("ServerInjected")
-local t1 = {}
-
-t1.__index = t1
-t1.type = "reel"
-t1.ActiveReel = nil
-t1.Aborted = {}
-t1.OnReelCreated = Signal.new()
-
-function t1.new(p1, p2) -- line: 49
-    -- upvalues: Players (copy), LocalPlayer (copy), Trove (copy), Signal (copy), Net (copy), Hook (copy), CustomTweens (copy), ProximityPromptController (copy), library (copy), v1 (copy), t1 (copy)
-    local v2 = setmetatable(p2, t1)
-
-    v2.fx = setmetatable({
-        current = v2
-    }, v1)
-    v2.trove = Trove.new()
-    v2._active_modifiers = {}
-    v2._loaded_animations = {}
-    v2._queued_progress_visuals = {}
-    v2._last_progress_visual = 0
-    v2.logicTweens = v2.trove:Add(CustomTweens.new())
-    v2.renderTweens = v2.trove:Add(CustomTweens.new())
-    v2._preload_tasks = 0
-    v2._awaiting_preload = false
-    v2.progressLocked = false
-    v2.reel = p1
-    v2.reel_bar = p1:WaitForChild("bar")
-    v2.reel_playerbar = p1.bar:WaitForChild("playerbar")
-    v2.reel_progress = p1.bar:WaitForChild("progress")
-    v2.reel_progspeed = p1.bar:WaitForChild("progressspeed")
-    v2.reel_trueprogspeed = p1.bar:WaitForChild("trueprogressspeed")
-    v2.reel_trueprogspeed_pos = v2.reel_trueprogspeed:FindFirstChild("positiveGradient", true)
-    v2.reel_trueprogspeed_neg = v2.reel_trueprogspeed:FindFirstChild("negativeGradient", true)
-    v2.progspeed_format = p1:GetAttribute("progspeed_format") or "%+.0f%% Progress Speed"
-    v2.trueprogspeed_format = p1:GetAttribute("trueprogspeed_format") or "%+.0f%% True Progress Speed"
-    v2.cleanup_delay = 1.25
-    v2._progressVelocity = 0
-    v2.barSize = p1.bar.playerbar.Size.X.Scale
-    v2.barPosition = p1.bar.playerbar.Position.X.Scale
-    v2.minBarSize = 0
-    v2.minBarPosition = 0
-    v2.frozenUntil = 0
-    v2:AddModifier("maxBarPosition", "add", 1)
-    v2.fishPosition = 0.5
-    v2:AddModifier("minFishPosition", "add", 0.03)
-    v2:AddModifier("maxFishPosition", "add", 0.97)
-    v2:AddModifier("progressLossMultiplier", "add", 1)
-    v2:AddModifier("moveIntervalFactor", "add", 1)
-    v2:AddModifier("movementfactor", "add", 1)
-    v2:AddModifier("accel", "add", p2.accel)
-    v2:AddModifier("barMoveSpeed", "add", p2.barMoveSpeed)
-
-    if library.fish[p2.fish.Name].ForcedProgressEfficiency and (p2.fish.Name ~= "Scylla" or p2.rodName ~= "Leviathan's Fang Rod") then
-        v2:AddModifier("progressefficiency", "force", 1)
-    end
-
-    v2:AddModifier("trueprogressefficiency", "add", p2.stats.TrueProgressSpeed / 100 + 1)
-    v2:AddModifier("progressefficiency", "add", p2.stats.ProgressSpeed / 100 + 1)
-    v2:AddModifier("progressefficiency", "force_add", p2.stats.ForcedProgressSpeed / 100)
-    v2:AddModifier("resilience", "add", p2.stats.Resilience)
-    v2:AddModifier("barSize", "add", p2.stats.Control + 0.3)
-    v2:AddModifier("progressLossMultiplier", "multiply", if p2.stats.Stability >= 0 then 100 / (p2.stats.Stability + 100) else (p2.stats.Stability - 100) / -100)
-    v2.trueprogressefficiency = p2.stats.TrueProgressSpeed / 100 + 1
-    v2._trueProgressModifier = v2:CreateModifier("progress", "force_multiply")
-    v2._trueProgressModifier.Value = v2.trueprogressefficiency
-    v2.OnLoad = v2.trove:Add(Signal.new())
-    v2.OnReady = v2.trove:Add(Signal.new())
-    v2.OnFishMove = v2.trove:Add(Signal.new())
-    v2.PreMinigameEnd = v2.trove:Add(Signal.new())
-    v2.OnMinigameEnd = v2.trove:Add(Signal.new())
-    v2.Destroying = Signal.new()
-    v2.OnFishEnterBar = v2.trove:Add(Signal.new())
-    v2.OnFishExitBar = v2.trove:Add(Signal.new())
-    v2.OnSlash = v2.trove:Add(Signal.new())
-    v2.OnRenderStep = v2.trove:Add(Signal.new())
-    v2.OnLogicStep = v2.trove:Add(Signal.new())
-    v2.OnBarBounce = v2.trove:Add(Signal.new())
-    v2.OnBarDirectionChange = v2.trove:Add(Signal.new())
-    v2.BuildSnapshot = v2.trove:Add(Hook.new(function() -- line: 136
-        return {}
-    end))
-    v2.BuildEndingData = v2.trove:Add(Hook.new(function() -- line: 137
-        return {}
-    end))
-    v2.ActivePassives = {}
-    v2.trove:AttachToInstance(p1)
-
-    local v4 = require("@self/Core")
-
-    v2.core = {
-        rod = v4.rod.new(v2),
-        fish = v4.fish.new(v2),
-        ui = v4.ui.new(v2),
-        minigame = v4.minigame.new(v2),
-        legacy = v4.legacy.new(v2),
-        markers = v4.markers.new(v2)
-    }
-    v2.trove:Add(Net:RemoteEvent("Reel/Abort").OnClientEvent:Once(function(p3) -- line: 155
-        -- upvalues: v2 (copy), Players (copy), LocalPlayer (copy), ProximityPromptController (copy), t1 (copy)
-        t1.Aborted[p3] = true
-
-        if v2.base_seed ~= p3 then
-            return
-        end
-
-        if not v2.loaded and v2.OnLoad then
-            v2.OnLoad:Wait()
-        end
-
-        v2:Destroy()
-
-        if LocalPlayer.Character then
-            LocalPlayer.Character:SetAttribute("ReelActive", nil)
-        end
-
-        local LocalPlayer2 = Players.LocalPlayer
-        local hud = LocalPlayer2.PlayerGui:FindFirstChild("hud")
-        local backpack = LocalPlayer2.PlayerGui:FindFirstChild("backpack")
-
-        if hud then
-            hud.Enabled = true
-
-            local deviceinset = hud:FindFirstChild("deviceinset")
-
-            if deviceinset then
-                deviceinset.Enabled = true
-            end
-        end
-
-        if backpack then
-            backpack.Enabled = true
-        end
-
-        ProximityPromptController:SetEnabled("reel", true)
-    end))
-
-    return v2
-end
-
-local function getValue(p4) -- line: 194
-    if typeof(p4) == "Instance" then
-        return p4.Value
-    end
-
-    return p4
-end
-
-function t1.GetValueNow(p5, p6) -- line: 198
-    local v5 = p5._active_modifiers[p6]
-
-    if not v5 then
-        return p5[p6]
-    end
-
-    local v6 = 0
-
-    if v5.force_final == nil or not (#v5.force_final > 0) then
-        if v5.force == nil or not (#v5.force > 0) then
-            if v5.add then
-                for _, v7 in v5.add do
-                    v6 += if typeof(v7) == "Instance" then v7.Value else v7
-                end
-            end
-
-            if v5.multiply then
-                for _, v9 in v5.multiply do
-                    v6 *= if typeof(v9) == "Instance" then v9.Value else v9
-                end
-            end
-        end
-
-        if v5.force then
-            for _, v10 in v5.force do
-                v6 = if typeof(v10) == "Instance" then v10.Value else v10
-            end
-        end
-
-        if v5.force_add then
-            for _, v12 in v5.force_add do
-                v6 += if typeof(v12) == "Instance" then v12.Value else v12
-            end
-        end
-
-        if v5.force_multiply then
-            for _, v14 in v5.force_multiply do
-                v6 *= if typeof(v14) == "Instance" then v14.Value else v14
-            end
-        end
-    end
-
-    if v5.force_final then
-        for _, v15 in v5.force_final do
-            v6 = if typeof(v15) == "Instance" then v15.Value else v15
-        end
-    end
-
-    return v6
-end
-
-function t1.Update(p7, _) -- line: 264
-    p7._trueProgressModifier.Value = math.max(p7.trueprogressefficiency, 0)
-
-    for v16 in p7._active_modifiers do
-        p7[v16] = p7:GetValueNow(v16)
-    end
-
-    p7.barSize = math.max(p7.barSize, p7.minBarSize)
-
-    if p7.barSize >= 1 then
-        p7.barPosition = 0.5
-    else
-        p7.barPosition = math.clamp(p7.barPosition, p7.minBarPosition + p7.barSize / 2, p7.maxBarPosition - p7.barSize / 2)
-    end
-end
-
-function t1.UpdateUI(p9, p10) -- line: 287
-    -- upvalues: ReplicatedStorage (copy), TweenService (copy)
-    p9.reel_playerbar.Size = UDim2.fromScale(p9.barSize, p9.reel_playerbar.Size.Y.Scale)
-    p9.reel_playerbar.Position = UDim2.fromScale(p9.barPosition, 0.5)
-    p9.reel_bar.fish.Position = UDim2.fromScale(p9.fishPosition, p9.reel_bar.fish.Position.Y.Scale)
-
-    local v19
-
-    if #p9._queued_progress_visuals > 0 then
-        v19 = math.clamp(p9.progress, 0, 100) / 100
-        p9._progressVelocity = 0
-
-        for _, v20 in ipairs(p9._queued_progress_visuals) do
-            local v21 = v20[1]
-            local v22 = v20[2]
-            local v23 = v20[3]
-            local v24 = v20[4]
-            local clone = ReplicatedStorage.resources.replicated.fishing.progressChunk:Clone()
-
-            clone.Size = UDim2.fromScale(math.abs(v21 / 100), 1)
-            clone.BackgroundColor3 = v23
-            clone.UIShadow.Color = v23
-            clone.topGlow.UIGradient.Color = ColorSequence.new({
-                ColorSequenceKeypoint.new(0, v23:Lerp(Color3.fromRGB(255, 255, 255), 0.25)),
-                ColorSequenceKeypoint.new(0.5, v23),
-                ColorSequenceKeypoint.new(1, v23)
-            })
-            clone.AnchorPoint = Vector2.new(v21 > 0 and 0 or 1, 0)
-            clone.Position = UDim2.fromScale(v22 / 100, 0)
-            p9.renderTweens:CreateAndPlay(clone.UIShadow, TweenInfo.new(v24, Enum.EasingStyle.Quint), {
-                Transparency = 1
-            })
-            p9.renderTweens:CreateAndPlay(clone.topGlow, TweenInfo.new(v24, Enum.EasingStyle.Quint), {
-                BackgroundTransparency = 1
-            })
-            p9.renderTweens:CreateAndPlay(clone, TweenInfo.new(v24, Enum.EasingStyle.Quint), {
-                BackgroundTransparency = 1
-            }).Completed:Once(function() -- line: 335
-                -- upvalues: clone (copy)
-                clone:Destroy()
-            end)
-            clone.Parent = p9.reel_progress
-        end
-
-        table.clear(p9._queued_progress_visuals)
-        p9._last_progress_visual = tick()
-    else
-        local Scale = p9.reel_progress.bar.Size.X.Scale
-        local v26 = math.clamp(p9.progress, 0, 100) / 100
-        local _progressVelocity = p9._progressVelocity
-        local v27 = if p9.ready then 0.1 else 1
-        local v28 = (tick() - p9._last_progress_visual) * 2
-        local v29
-
-        v19, v29 = TweenService:SmoothDamp(Scale, v26, _progressVelocity, v27, nil, p10 * math.clamp(v28, 0, 1))
-        p9._progressVelocity = v29
-    end
-
-    p9.reel_progress.bar.Size = UDim2.fromScale(math.clamp(v19, 0, 1), 1)
-
-    local v31 = math.abs(p9.progressefficiency - 1) > 1E-04
-
-    p9.reel_progspeed.Visible = v31
-
-    if v31 then
-        p9.reel_progspeed.Text = p9.progspeed_format:format((p9.progressefficiency - 1) * 100)
-    end
-
-    local v33 = math.abs(p9.trueprogressefficiency - 1) > 1E-04
-
-    p9.reel_trueprogspeed.Visible = v33
-
-    if not v33 then
-        return
-    end
-
-    p9.reel_trueprogspeed.Text = p9.trueprogspeed_format:format((p9.trueprogressefficiency - 1) * 100)
-
-    if p9.reel_trueprogspeed_pos then
-        p9.reel_trueprogspeed_pos.Enabled = p9.trueprogressefficiency >= 1
-    end
-
-    if p9.reel_trueprogspeed_neg then
-        p9.reel_trueprogspeed_neg.Enabled = p9.trueprogressefficiency < 1
-    end
-end
-
-function t1.AddModifier(p11, p12, p13, p14) -- line: 385
-    if p11._active_modifiers[p12] then
-        if not p11._active_modifiers[p12][p13] then
-            p11._active_modifiers[p12][p13] = {}
-        end
-    else
-        p11._active_modifiers[p12] = {
-            [p13] = {}
-        }
-    end
-
-    local v34 = p11._active_modifiers[p12][p13]
-
-    if typeof(p14) == "Instance" then
-        p11.trove:Add(p14.Destroying:Once(function() -- line: 395
-            -- upvalues: p14 (copy), v34 (copy)
-            local v35 = table.find(v34, p14)
-
-            if v35 then
-                table.remove(v34, v35)
-            end
-        end))
-        table.insert(v34, p14)
-    elseif typeof(p14) == "number" then
-        local v36 = v34[1]
-
-        if typeof(v36) == "number" then
-            if p13 == "add" or p13 == "force_add" then
-                v34[1] = v36 + p14
-            elseif p13 == "multiply" or p13 == "force_multiply" then
-                v34[1] = v36 * p14
-            elseif p13 == "force" or p13 == "force_final" then
-                v34[1] = p14
-            else
-                table.insert(v34, p14)
-            end
-
-            return p11
-        end
-
-        table.insert(v34, 1, p14)
-    end
-
-    return p11
-end
-
-function t1.CreateModifier(p15, p16, p17) -- line: 437
-    local NumberValue = Instance.new("NumberValue")
-
-    NumberValue.Name = ("%*_%*"):format(p16, p17)
-
-    if p17 == "multiply" or p17 == "force_multiply" then
-        NumberValue.Value = 1
-    end
-
-    p15.trove:Add(NumberValue)
-    p15:AddModifier(p16, p17, NumberValue)
-
-    return NumberValue
-end
-
-function t1.Destroy(p18) -- line: 453
-    -- upvalues: LocalPassive (copy), FishBehavior (copy), ServerInjected (copy), t1 (copy)
-    if t1.ActiveReel == p18 then
-        t1.ActiveReel = nil
-    end
-
-    local Destroying = p18.Destroying
-
-    Destroying:Fire()
-    p18.trove:Clean()
-    p18.reel = nil
-    p18.reel_bar = nil
-    p18.reel_playerbar = nil
-    p18.reel_progress = nil
-    p18.reel_progspeed = nil
-    p18.active = false
-    table.clear(p18.ActivePassives)
-    table.clear(p18._active_modifiers)
-    task.delay(0.1, function() -- line: 471
-        -- upvalues: Destroying (copy)
-        Destroying:Destroy()
-    end)
-
-    local v37 = if p18.mock then LocalPassive:GetSource((("FishBehavior.%*"):format(p18.mock))) else FishBehavior
-    local v38 = if p18.mock then LocalPassive:GetSource((("ServerInjected.%*"):format(p18.mock))) else ServerInjected
-
-    v37:SetActivePassives({}, true)
-    v38:SetActivePassives({}, true)
-end
-
-function t1.GetRandom(p19, p20) -- line: 485
-    return Random.new(p19.base_seed + (p20 or 0))
-end
-
-function t1.AddProgress(p21, p22, p23, p24) -- line: 499
-    -- upvalues: SettingsController (copy)
-    if p21.progressLocked then
-        return p21
-    end
-
-    if not p23 or typeof(p23) ~= "Color3" or p22 == 0 then
-        return p21:AddModifier("progress", "add", p22)
-    end
-
-    local progressIndicators = SettingsController:GetSettingValue("progressIndicators")
-
-    if progressIndicators == "None" then
-        return p21:AddModifier("progress", "add", p22)
-    end
-
-    local v39 = math.clamp(p21:GetValueNow("progress"), 0, 100)
-    local v40 = p21:AddModifier("progress", "add", p22)
-    local v41 = math.clamp(p21:GetValueNow("progress"), 0, 100) - v39
-
-    if progressIndicators == "Major" and not (v41 < 0) and not (v41 > 10) then
-        return v40
-    end
-
-    if v41 ~= 0 then
-        table.insert(p21._queued_progress_visuals, {
-            v41,
-            v39,
-            p23,
-            p24 or (if math.abs(v41) >= 20 then 2 else 1)
-        })
-    end
-
-    return v40
-end
-
-function t1.TweenModifier(p25, p26, p27, p28, p29, p30) -- line: 539
-    local v43 = p25:CreateModifier(p26, p27)
-
-    v43.Value = p28
-
-    local v44 = p25.logicTweens:Create(v43, p30, {
-        Value = p29
-    })
-
-    v44.Completed:Once(function() -- line: 557
-        -- upvalues: p25 (copy), p26 (copy), p27 (copy), p29 (copy), v43 (copy)
-        p25:AddModifier(p26, p27, p29)
-        v43:Destroy()
-    end)
-    v44:Play()
-
-    return v44
-end
-
-function t1.IsInBar(p31, p32, p33) -- line: 570
-    if p31.barSize <= 0 then
-        return false
-    end
-
-    local v45 = (p33 or 0) / 2
-
-    if p31.barPosition - p31.barSize / 2 - v45 < p32 then
-        return p32 < p31.barPosition + p31.barSize / 2 + v45
-    end
-
-    return false
-end
-
-function t1.FreezeFish(p34, p35) -- line: 581
-    p34.frozenUntil = math.max(tick() + p35, p34.frozenUntil + p35)
-end
-
-function t1.Preload(p36, p37) -- line: 592
-    -- upvalues: ContentProvider (copy)
-    p36._preload_tasks += 1
-    p36.trove:Add(task.spawn(function() -- line: 595
-        -- upvalues: p36 (copy), p37 (copy), ContentProvider (copy)
-        for _, v48 in ipairs(p37) do
-            if typeof(v48) == "Instance" and v48:IsA("Sound") and v48:HasTag("LazyLoadSound") and v48:GetAttribute("SoundId") then
-                v48.SoundId = v48:GetAttribute("SoundId")
-                v48:RemoveTag("LazyLoadSound")
-            elseif typeof(v48) == "Instance" then
-                for _, v49 in (v48:QueryDescendants("Sound.LazyLoadSound")) do
-                    v49.SoundId = v49:GetAttribute("SoundId")
-                    v49:RemoveTag("LazyLoadSound")
-                end
-            end
-        end
-
-        ContentProvider:PreloadAsync(p37)
-        p36._preload_tasks -= 1
-
-        if not (p36._preload_tasks <= 0) or not p36._awaiting_preload or p36.ready then
-            return
-        end
-
-        p36._awaiting_preload = false
-        p36.active = true
-        p36.ready = true
-        p36.OnReady:Fire()
-    end))
-end
-
-function t1.WaitUntilReady(p38) -- line: 630
-    if not p38.ready then
-        p38.OnReady:Wait()
-    end
-end
-
-function t1.AddCleanupDelay(p39, p40) -- line: 640
-    p39.cleanup_delay = math.max(p40, p39.cleanup_delay)
-end
-
-function t1.StartReel(p41) -- line: 647
-    -- upvalues: RunService (copy), Players (copy), LocalPlayer (copy), WindowController (copy), ProximityPromptController (copy), library (copy), LocalPassive (copy), customreels (copy), FishBehavior (copy), ServerInjected (copy), t1 (copy)
-    local t4 = {}
-
-    if not p41.mock then
-        local v50 = tick()
-
-        while t1.ActiveReel and tick() - v50 < (t1.ActiveReel.cleanup_delay or 10) do
-            task.wait()
-        end
-
-        if t1.ActiveReel then
-            task.spawn(t1.ActiveReel.Destroy, t1.ActiveReel)
-            task.wait()
-        end
-    end
-
-    local v51 = library.fish[p41.fish.Name]
-
-    if v51 then
-        (if p41.mock then LocalPassive:GetSource((("FishBehavior.%*"):format(p41.mock))) else FishBehavior):SetActivePassives(v51.ClientFishingPassives or {}, true)
-    end
-
-    (if p41.mock then LocalPassive:GetSource((("ServerInjected.%*"):format(p41.mock))) else ServerInjected):SetActivePassives(p41.data.InjectedPassives or {}, true)
-
-    local clone = (customreels:FindFirstChild(p41.reel_name or "default") or customreels:FindFirstChild("default")):Clone()
-
-    clone:SetAttribute("reelstyle", clone.Name)
-    clone.Name = "reel"
-    clone.Enabled = false
-    clone.bar.progress.bar.Size = UDim2.fromScale(0, 1)
-    clone.Parent = LocalPlayer.PlayerGui
-
-    local v52 = t1.new(clone, {
-        loaded = false,
-        active = false,
-        isPaused = false,
-        logicPaused = false,
-        movementfactor = 1,
-        perfect = true,
-        progress = 20,
-        progressefficiency = 1,
-        trueprogressefficiency = 1,
-        ready = false,
-        onbar = true,
-        resilience = 0,
-        fish = p41.fish,
-        stats = p41.stats,
-        accel = 1 + (p41.stats.Acceleration or 0) / 100,
-        barMoveSpeed = 1 + (p41.stats.Agility or 0) / 100,
-        bait = p41.bait,
-        rodName = p41.rod,
-        rodSkin = p41.skin,
-        start = tick(),
-        base_seed = p41.seed,
-        fishmove = tick(),
-        cast_power = p41.cast_power,
-        data = p41.data,
-        mock = p41.mock,
-        reel_name = p41.reel_name or "default",
-        fishPos = p41.fishPos,
-        fishModel = p41.fishModel
-    })
-
-    if t1.Aborted[v52.base_seed] then
-        v52:Destroy()
-        clone:Destroy()
-    else
-        if not p41.mock then
-            t1.ActiveReel = v52
-
-            if LocalPlayer.Character then
-                LocalPlayer.Character:SetAttribute("ReelActive", 0)
-            end
-        end
-
-        WindowController:CloseActiveWindow()
-
-        local LocalPlayer2 = Players.LocalPlayer
-        local Character = LocalPlayer2.Character
-
-        if Character then
-            local Tool = Character:FindFirstChildWhichIsA("Tool")
-
-            if Tool and Tool.Name == v52.rodName then
-                v52.rod = Tool
-            end
-        end
-
-        v52.trove:Add(clone)
-        v52:Update(0)
-        v52:UpdateUI(0)
-
-        if p41.preload_callback then
-            p41.preload_callback(v52)
-        end
-
-        t1.OnReelCreated:Fire(v52)
-
-        local t5 = {
-            "Spear",
-            "Spear_Enchantment",
-            "Spear_SecondaryEnchantment",
-            "HarpoonGun",
-            "HarpoonGun_Enchantment",
-            "HarpoonGun_SecondaryEnchantment"
-        }
-
-        if v52.mock then
-            table.insert(t5, "FishBehavior")
-            table.insert(t5, "ServerInjected")
-        end
-
-        local t6 = t4
-
-        for _, v53 in LocalPassive:GetActivePassives(t5, p41.data.OnlyPassiveSources) do
-            t6[1] = v53
-
-            if v52.mock then
-                if not v53.NoMock then
-                    local v54 = getmetatable(v53).__index:new(v53.config, v53.env)
-
-                    t6[1] = v54
-                    v54.env = v53.env
-                    v52.trove:Add(((function(p42)
-                        return function() -- line: 779
-                            -- upvalues: p42 (copy)
-                            task.defer(p42[1].Destroy, p42[1])
-                        end
-                    end)(t6)))
-                    t6[1].current = v52
-
-                    local reel_bar = v52.reel_bar
-
-                    t6[1].reel = reel_bar
-                    table.insert(v52.ActivePassives, t6[1])
-
-                    if typeof(t6[1].Morph) == "function" then
-                        local reel_bar = v52.reel_bar
-
-                        t6[1]:Morph(reel_bar, v52)
-                    end
-
-                    v52.trove:Add(t6[1], "Cleanup")
-                    t6 = {}
-                end
-            else
-                t6[1].current = v52
-
-                local reel_bar = v52.reel_bar
-
-                t6[1].reel = reel_bar
-                table.insert(v52.ActivePassives, t6[1])
-
-                if typeof(t6[1].Morph) == "function" then
-                    local reel_bar = v52.reel_bar
-
-                    t6[1]:Morph(reel_bar, v52)
-                end
-
-                v52.trove:Add(t6[1], "Cleanup")
-                t6 = {}
-            end
-        end
-
-        if p41.precore_callback then
-            p41.precore_callback(v52)
-        end
-
-        for _, v57 in v52.core do
-            if not v57.Disabled then
-                v57:Start()
-                v52.trove:Add(v57, "Stop")
-            end
-        end
-
-        v52:Update(0)
-        v52:UpdateUI(0)
-        clone.Enabled = true
-
-        local v58 = LocalPlayer2:GetAttribute("MinigameSpeedMulti") or 1
-
-        v52.trove:Add(LocalPlayer2:GetAttributeChangedSignal("MinigameSpeedMulti"):Connect(function() -- line: 815
-            -- upvalues: LocalPlayer2 (copy), v58 (ref)
-            v58 = LocalPlayer2:GetAttribute("MinigameSpeedMulti") or 1
-        end))
-        v52.trove:Add(RunService.PreRender:Connect(function(p43) -- line: 819
-            -- upvalues: clone (copy), v52 (copy), v58 (ref)
-            if not v52.isPaused then
-                if clone.Parent then
-                    local v59 = p43 * v58
-
-                    for _, v60 in v52.core do
-                        if not v60.Disabled then
-                            v60:Tick(v59)
-                        end
-                    end
-
-                    v52.renderTweens:StepAll(v59)
-
-                    for _, v61 in v52.ActivePassives do
-                        if typeof(v61.TickRender_Rod) == "function" then
-                            v61:TickRender_Rod(v52, v59)
-                        elseif typeof(v61.TickRender) == "function" then
-                            v61:TickRender(v52, v59)
-                        end
-                    end
-
-                    v52.OnRenderStep:Fire(v59)
-                    v52:Update(v59)
-                    v52:UpdateUI(v59)
-                else
-                    v52:Destroy()
-                end
-            end
-        end))
-        v52.trove:Add(RunService.Heartbeat:Connect(function(p44) -- line: 851
-            -- upvalues: v52 (copy), v58 (ref)
-            if v52.isPaused or v52.logicPaused then
-                return
-            end
-
-            local v62 = p44 * v58
-
-            v52.logicTweens:StepAll(v62)
-
-            for _, v63 in v52.ActivePassives do
-                if typeof(v63.TickLogic_Rod) == "function" then
-                    v63:TickLogic_Rod(v52, v62)
-                elseif typeof(v63.TickLogic) == "function" then
-                    v63:TickLogic(v52, v62)
-                end
-            end
-
-            v52.OnLogicStep:Fire(v62)
-        end))
-        ProximityPromptController:SetEnabled("reel", false)
-
-        local hud = LocalPlayer2.PlayerGui:FindFirstChild("hud")
-
-        if hud then
-            hud.Enabled = false
-
-            local deviceinset = hud:FindFirstChild("deviceinset")
-
-            if deviceinset then
-                deviceinset.Enabled = false
-            end
-        end
-
-        local backpack = LocalPlayer2.PlayerGui:FindFirstChild("backpack")
-
-        if backpack then
-            backpack.Enabled = false
-        end
-
-        v52.loaded = true
-        v52.OnLoad:FireDeferred()
-        v52.trove:Add(task.spawn(function() -- line: 892
-            -- upvalues: v52 (copy), LocalPlayer (copy)
-            local Character = LocalPlayer.Character
-
-            if not Character then
-                return
-            end
-
-            task.wait(2)
-
-            if not Character:GetAttribute("Reeling") then
-                Character:GetAttributeChangedSignal("Reeling"):Wait()
-            end
-
-            if v52._preload_tasks > 0 then
-                v52._awaiting_preload = true
-            else
-                v52.active = true
-                v52.ready = true
-                v52.OnReady:Fire()
-            end
-        end))
-    end
-
-    return v52
-end
-
-function t1.EndMinigame(p45, p46) -- line: 914
-    -- upvalues: ReplicatedStorage (copy), Players (copy), LocalPlayer (copy), Net (copy), ProximityPromptController (copy)
-    local progress = p45.progress
-
-    p45.active = false
-
-    while p45.isPaused do
-        task.wait()
-    end
-
-    if p46 == true then
-        progress = 100
-    elseif p46 == false then
-        progress = 0
-    end
-
-    p45.PreMinigameEnd:Fire(progress >= 100, p45.perfect)
-
-    local v64 = p45.BuildEndingData:InvokeAsync()
-
-    p45.OnMinigameEnd:Fire(progress >= 100, p45.perfect, v64)
-
-    if p45.mock then
-        return
-    end
-
-    local LocalPlayer2 = Players.LocalPlayer
-    local hud = LocalPlayer2.PlayerGui:FindFirstChild("hud")
-
-    if hud then
-        hud.Enabled = true
-
-        local deviceinset = hud:FindFirstChild("deviceinset")
-
-        if deviceinset then
-            deviceinset.Enabled = true
-        end
-    end
-
-    local backpack = LocalPlayer2.PlayerGui:FindFirstChild("backpack")
-
-    if backpack then
-        backpack.Enabled = true
-    end
-
-    ProximityPromptController:SetEnabled("reel", true)
-
-    if LocalPlayer.Character then
-        LocalPlayer.Character:SetAttribute("ReelActive", nil)
-    end
-
-    ReplicatedStorage.events.bindable_reel_finished:Fire(progress >= 100)
-    Net:RemoteEvent("Reel/Finish"):FireServer({
-        e = progress,
-        p = p45.perfect,
-        l = {},
-        d = v64
-    })
-    task.delay(p45.cleanup_delay, function() -- line: 966
-        -- upvalues: p45 (copy)
-        p45:Destroy()
-    end)
-end
-
-function t1.Log(p47, p48, p49) -- line: 972
-    if not p47._logs[p48] then
-        p47._logs[p48] = {}
-    end
-
-    table.insert(p47._logs[p48], {
-        t = workspace:GetServerTimeNow(),
-        d = p49
-    })
-end
-
-function t1.Snapshot(p50) -- line: 983
-    p50:Log("snapshot", {
-        fp = p50.fishPosition,
-        ob = p50.onbar,
-        bs = p50.barSize,
-        bp = p50.barPosition,
-        r = p50.resilience,
-        pe = p50.progressefficiency,
-        plm = p50.progressLossMultiplier,
-        p = p50.progress,
-        pc = p50.perfect,
-        ac = p50.accel,
-        mb = p50.core.fish.MovementBehavior.Name,
-        fmt = p50.core.fish.CurrentMoveTime,
-        ft = p50.core.fish.CurrentTarget,
-        fv = p50.core.fish.CurrentVelocity,
-        rv = p50.core.rod.CurrentVelocity,
-        ri = p50.core.rod.CurrentInputDirection,
-        ra = p50.core.rod.CurrentAcceleration,
-        pn = p50.core.minigame._progressModifier.Value,
-        ps = p50.BuildSnapshot:InvokeAsync()
-    })
-end
-
-function t1.QueryPassives(p51, p52, p53) -- line: 1011
-    if not p51.loaded then
-        p51.OnLoad:Wait()
-    end
-
-    local t8 = {}
-
-    for _, v66 in p51.ActivePassives do
-        if (not p52 or v66.env.PassiveName == p52) and (not p53 or v66.env.SourceName == p53) then
-            table.insert(t8, v66)
-        end
-    end
-
-    return t8
-end
-
-function t1.FindFirstPassive(p54, p55, p56) -- line: 1036
-    if not p54.loaded then
-        p54.OnLoad:Wait()
-    end
-
-    for _, v67 in p54.ActivePassives do
-        if (not p55 or v67.env.PassiveName == p55) and (not p56 or v67.env.SourceName == p56) then
-            return v67
-        end
-    end
-
-    return nil
-end
-
-function t1.GetPassiveByUid(p57, p58) -- line: 1059
-    if not p57.loaded then
-        p57.OnLoad:Wait()
-    end
-
-    for _, v68 in p57.ActivePassives do
-        if v68.uid == p58 then
-            return v68
-        end
-    end
-
-    return nil
-end
-
-function t1.GetAnimation(p59, p60) -- line: 1076
-    -- upvalues: LocalPlayer (copy)
-    if p59._loaded_animations[p60] then
-        return p59._loaded_animations[p60]
-    end
-
-    local rod = p59.rod
-
-    if not rod then
-        return nil
-    end
-
-    local handle = rod:FindFirstChild("handle")
-
-    if not handle then
-        return nil
-    end
-
-    local v69 = handle:FindFirstChild(p60)
-
-    if not (v69 and v69:IsA("Animation")) then
-        return nil
-    end
-
-    local v70 = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildWhichIsA("Humanoid")
-
-    if not v70 then
-        return nil
-    end
-
-    local Animator = v70:FindFirstChildWhichIsA("Animator")
-
-    if not Animator then
-        return nil
-    end
-
-    local v71 = p59.trove:Add(Animator:LoadAnimation(v69))
-
-    p59._loaded_animations[p60] = v71
-
-    return v71
-end
-
-function t1.WaitLogic(p61, p62) -- line: 1111
-    return p61.logicTweens:Wait(p62)
-end
-
-function t1.WaitRender(p63, p64) -- line: 1115
-    return p63.renderTweens:Wait(p64)
-end
-
-function t1.DelayLogic(p65, ...) -- line: 1119
-    return p65.logicTweens:Delay(...)
-end
-
-function t1.DelayRender(p66, ...) -- line: 1123
-    return p66.renderTweens:Delay(...)
-end
-
-function t1.Start(_) -- line: 1130
-    -- upvalues: Net (copy), LocalPassive (copy), t1 (copy)
-    Net:RemoteFunction("Reel/Start", -1).OnClientInvoke = function(...) -- line: 1133
-        -- upvalues: t1 (copy)
-        t1.StartReel(...)
-
-        return true
-    end
-
-    LocalPassive:Start()
-end
-
-return t1
+Function Names:
+
+Play
+be
+y
+tsotSrQZSfsO
+stopPlayingLoopedSounds
+Interact
+ProcessNavigation
+updateClientPrices
+onGamepassOwned
+syncLabelSize
+OnFocusChanged
+applyKillbrickColorHue
+addSection
+OnPurchasePromptEnded
+syncState
+updateThemeSensitiveIcons
+navToBoxes
+purchaseItem
+buyPreviewedBox
+lockShop
+skipRound
+Init
+syncNavigationState
+purchaseGear
+purchaseMutator
+buyBox
+updateMenuState
+updateScrollToTop
+RemoveTab
+setBackgroundBrightness
+renderPreview
+slidePanel
+syncPanelCorner
+Setup
+updatePriceInfo
+StopAutoPlay
+returnToTop
+setTab
+getThemedProperty
+scrollTo
+Sort
+Compare
+GetSortInfo
+preProcess
+getTabs
+closeStoreGui
+getItemInfo
+newPlaylistTrack
+getEffectButtons
+tryGetEffectInfo
+getEffectsList
+getActiveTab
+OnBuy
+teardownManager
+addChild
+toggleXpBar
+getLevel
+getTotalRequiredXp
+GetRealCoins
+GetRewardFactor
+GetCoinReward
+GetCoinMultiplier
+resetManagerListeners
+tagInstance
+randomize_colors
+updateMutator
+getSkillCost
+getRequiredXp
+awaitTween
+createWindConstraint
+cleanupConstraints
+buyactivate
+toggleSkills
+updateCheckpointsState
+OnStep
+onCharacterAdded
+RemoveTagged
+verifyOwnership
+AddTagged
+formatChance
+findNearestPointOnLineArea
+updateGravity
+postProcess
+freezePart
+GetAvatarThumbnail
+GetColorFromUsername
+GetColorFromUserId
+k
+DisconnectFocusEventListeners
+CreateTab
+Open
+UpdateDefaultSubjectDistance
+purchaseStockEffect
+updateEffects
+SwitchTo
+ee
+syncSeed
+Load
+addChar
+changeIcon
+ScrollTo
+Register
+AwaitData
+GetData
+applyTheme
+hookThemeClasses
+newBoxIcon
+OnEnable
+kick
+Detach
+setValue
+syncToValue
+search
+process
+ChangePage
+UnlockState
+LockState
+Unregister
+sortGrid
+SpaceByCapitals
+StringListContains
+SeparateArguments
+AwaitConfigProxy
+newInputIcon
+createBreak
+shiftColor
+scaleToOffset
+offsetToScale
+finally
+catch
+andThen
+getStatus
+packResult
+createTab
+awakenScrollbar
+updateYxcles
+setupManager
+processIfManagerBelongsToCharacter
+Unload
+updateSale
+tryCreateEffectButton
+stepEdgeEffect
+CreateColumnItem
+SetVolume
+StartAutoPlay
+onSpawned
+UpdateThirdPersonTransform
+preferredInputChanged
+lookForControllerManager
+updateSkill
+triggerCostError
+Toggle
+PlayTrack
+CreatePageFromProduct
+AddPage
+Attach
+Yield
+RunFunction
+GetAll
+RemoveListNoClean
+RemoveNoClean
+once
+connect
+yielder
+runCallback
+extend
+isKind
+onUnhandledRejection
+fromEvent
+retryWithDelay
+retry
+_finalize
+_unwrap
+expect
+expectHelper
+await
+awaitHelper
+awaitStatus
+finallyReturn
+finallyCall
+_finally
+_consumerCancelled
+andThenReturn
+andThenCall
+promisify
+is
+race
+allSettled
+any
+some
+fold
+all
+_all
+try
+Close
+fromObject
+fromAssetId
+fromUri
+fromString
+show
+hide
+_resolve
+_new
+_StepInitialZoom
+updateCharacter
+Await
+WaitForChild
+hydrate
+RegisterGrid
+IsEffectEquipped
+HasEffect
+timeout
+each
+runExecutor
+_reject
+tap
+_andThen
+_try
+reject
+resolve
+FastDefer
+RemoveList
+reconnect
+getErrorChain
+lerp
+angle
+dot
+cross
+normalize
+magnitude
+writebits
+readbits
+tracerefs
+isfinite
+isinf
+isnan

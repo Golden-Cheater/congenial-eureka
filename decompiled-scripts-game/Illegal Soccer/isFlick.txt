@@ -1,0 +1,3088 @@
+-- Script path: game:GetService("ReplicatedStorage").Client.Gameplay.Gameplay
+-- Decompile time: 123.80 ms
+
+local v1, v2, v3
+local Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ControllerToken = require(game.ReplicatedStorage.Modules.ControllerToken)
+local BallControllerToken = ControllerToken.Reserve("BallControllerToken")
+local GameplayRuntime = require(game.ReplicatedStorage.Modules.ContextState).Get("GameplayRuntime")
+
+if ControllerToken.HasClaim("BallControllerToken") and GameplayRuntime.TransactionReady ~= true then
+    warn("Gameplay authority upgrade requires one play-session restart")
+    return
+end
+
+local u45 = {}
+u45.physics = require(game.ReplicatedStorage.Modules.Ball.Physics)
+u45.actionCommands = require(game.ReplicatedStorage.Modules.Actions.ActionCommands)
+u45.actionChargeState = require(game.ReplicatedStorage.Modules.Actions.ActionChargeState)
+u45.actionLocks = require(game.ReplicatedStorage.Modules.Actions.ActionLocks)
+u45.actors = require(game.ReplicatedStorage.Modules.Characters.Actors)
+u45.accolades = require(game.ReplicatedStorage.Client.Gameplay.Accolades)
+u45.actorTeams = require(game.ReplicatedStorage.Client.Gameplay.ActorTeams)
+u45.aim = require(game.ReplicatedStorage.Client.Gameplay.Actions.Aim)
+u45.actionRemoteProtocol = require(game.ReplicatedStorage.Modules.Actions.ActionRemoteProtocol)
+u45.activity = require(game.ReplicatedStorage.Client.Interface.Activity)
+u45.autoCamera = require(game.ReplicatedStorage.Client.Gameplay.Player.AutoCamera)
+u45.ballRenderer = require(game.ReplicatedStorage.Client.Gameplay.Ball.Renderer)
+u45.barricadeStrikes = require(game.ReplicatedStorage.Modules.Items.BarricadeStrikes)
+u45.cameraBallSnap = require(game.ReplicatedStorage.Client.Gameplay.Player.CameraBallSnap)
+u45.ballHitStamina = require(game.ReplicatedStorage.Modules.Actions.BallHitStamina)
+u45.ballIds = require(game.ReplicatedStorage.Modules.Ball.BallIds)
+u45.ballVfx = require(game.ReplicatedStorage.Client.Gameplay.Ball.Vfx)
+u45.barricadeFragments = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.BarricadeFragments)
+u45.analogSpeed = require(game.ReplicatedStorage.Client.Gameplay.Player.AnalogSpeed)
+u45.barricadeImpact = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.BarricadeImpact)
+u45.callForPass = require(game.ReplicatedStorage.Client.Gameplay.Actions.CallForPass)
+u45.ballCarrierIndicator = require(game.ReplicatedStorage.Client.Gameplay.Visual.BallCarrierIndicator)
+u45.cameraOffsetController = require(game.ReplicatedStorage.Client.Gameplay.Player.CameraOffsetController)
+u45.cameraRenderOrder = require(game.ReplicatedStorage.Client.Gameplay.Player.CameraRenderOrder)
+u45.characterAnimations = require(game.ReplicatedStorage.Client.Gameplay.Player.CharacterAnimations)
+u45.characterMotionSmoothing = require(game.ReplicatedStorage.Client.Player.CharacterMotionSmoothing)
+u45.chargePathPreview = require(game.ReplicatedStorage.Client.Gameplay.Actions.ChargePathPreview)
+u45.chargeUI = require(game.ReplicatedStorage.Client.Interface.Charge)
+u45.bubbleChat = require(game.ReplicatedStorage.Client.Interface.BubbleChat)
+u45.chatTeamDots = require(game.ReplicatedStorage.Client.Interface.ChatTeamDots)
+u45.bodyTilt = require(game.ReplicatedStorage.Client.Gameplay.Player.BodyTilt)
+u45.controls = require(game.ReplicatedStorage.Modules.Gameplay.Controls)
+u45.controllerNavigation = require(game.ReplicatedStorage.Client.Interface.ControllerNavigation)
+u45.destructionSettings = require(game.ReplicatedStorage.Modules.Gameplay.DestructionSettings)
+u45.device = require(game.ReplicatedStorage.Client.Interface.Device)
+u45.controlsUI = require(game.ReplicatedStorage.Client.Interface.Controls)
+u45.rewardsEarnedUI = require(game.ReplicatedStorage.Client.Interface.RewardsEarned)
+u45.crowd = require(game.ReplicatedStorage.Client.Gameplay.Crowd)
+u45.dodge = require(game.ReplicatedStorage.Client.Gameplay.Actions.Dodge)
+u45.emoteController = require(game.ReplicatedStorage.Client.Gameplay.Player.EmoteController)
+u45.gameplaySounds = require(game.ReplicatedStorage.Client.Gameplay.Sounds)
+u45.goKartVisuals = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.GoKartVisuals)
+u45.localKartDriving = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.LocalKartDriving)
+u45.holdUI = require(game.ReplicatedStorage.Client.Interface.Hold)
+u45.goalkeeperDivePresentation = require(game.ReplicatedStorage.Client.Gameplay.Actions.GoalkeeperDivePresentation)
+u45.goalkeeperRole = require(game.ReplicatedStorage.Client.Gameplay.Player.GoalkeeperRole)
+u45.grapplePull = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.GrapplePull)
+u45.goalCrossingPreview = require(game.ReplicatedStorage.Client.Gameplay.Visual.GoalCrossingPreview)
+u45.goalEffect = require(game.ReplicatedStorage.Client.Gameplay.Visual.GoalEffect)
+u45.goalReplay = require(game.ReplicatedStorage.Client.Gameplay.Replay.GoalReplay)
+u45.replayEvents = require(game.ReplicatedStorage.Client.Gameplay.Replay.ReplayEvents)
+u45.replayRecorder = require(game.ReplicatedStorage.Client.Gameplay.Replay.ReplayRecorder)
+u45.screenTransition = require(game.ReplicatedStorage.Client.Interface.ScreenTransition)
+u45.itemAnimationController = require(game.ReplicatedStorage.Client.Gameplay.ItemAnimationController)
+u45.itemIds = require(game.ReplicatedStorage.Modules.Items.ItemIds)
+u45.itemWorld = require(game.ReplicatedStorage.Modules.Items.ItemWorld)
+u45.itemUseState = require(game.ReplicatedStorage.Client.Gameplay.ItemUseState)
+u45.itemZoom = require(game.ReplicatedStorage.Client.Gameplay.ItemZoom)
+u45.itemsUI = require(game.ReplicatedStorage.Client.Interface.Items)
+u45.eventPrompt = require(game.ReplicatedStorage.Client.Interface.EventPrompt)
+u45.confirmPopup = require(game.ReplicatedStorage.Client.Interface.ConfirmPopup)
+u45.dailyRewards = require(game.ReplicatedStorage.Client.Interface.DailyRewards)
+u45.inputUtility = require(game.ReplicatedStorage.Libraries.Input)
+u45.infoUI = require(game.ReplicatedStorage.Client.Interface.Info)
+u45.gameplayTips = require(game.ReplicatedStorage.Client.Gameplay.GameplayTips)
+u45.freeCamera = require(game.ReplicatedStorage.Client.Gameplay.Player.FreeCamera)
+u45.fieldBoundaryWorld = require(game.ReplicatedStorage.Modules.Gameplay.FieldBoundaryWorld)
+u45.fieldMarkers = require(game.ReplicatedStorage.Modules.Gameplay.FieldMarkers)
+u45.kickoffFreeze = require(game.ReplicatedStorage.Client.Gameplay.KickoffFreeze)
+u45.throwPathPreview = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.ThrowPathPreview)
+u45.landingPreview = require(game.ReplicatedStorage.Client.Gameplay.Visual.LandingPreview)
+u45.landmineHeldTints = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.LandmineHeldTints)
+u45.localActionCleanup = require(game.ReplicatedStorage.Client.Gameplay.LocalActionCleanup)
+u45.localItemMotion = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.LocalItemMotion)
+u45.lobbyVisibility = require(game.ReplicatedStorage.Client.Environment.LobbyVisibility)
+u45.bazookaRecoil = require(game.ReplicatedStorage.Modules.Items.BazookaRecoil)
+u45.colorPalette = require(game.ReplicatedStorage.Modules.Visual.Colors)
+u45.matchCeremony = require(game.ReplicatedStorage.Client.Gameplay.MatchCeremony)
+u45.matchLeave = require(game.ReplicatedStorage.Client.Gameplay.MatchLeave)
+u45.matchResults = require(game.ReplicatedStorage.Client.Interface.MatchResults)
+u45.matchUI = require(game.ReplicatedStorage.Client.Interface.Match)
+u45.music = require(game.ReplicatedStorage.Client.Gameplay.Music)
+u45.matchSettings = require(game.ReplicatedStorage.Modules.Gameplay.MatchSettings)
+u45.matchStateProtocol = require(game.ReplicatedStorage.Modules.Gameplay.MatchStateProtocol)
+u45.mouseController = require(game.ReplicatedStorage.Client.MouseController)
+u45.mobile = require(game.ReplicatedStorage.Client.Interface.Mobile)
+u45.movement = require(game.ReplicatedStorage.Client.Gameplay.Player.Movement)
+u45.nametags = require(game.ReplicatedStorage.Client.Gameplay.Nametags)
+u45.notifications = require(game.ReplicatedStorage.Client.Interface.Notifications)
+u45.pages = require(game.ReplicatedStorage.Client.Interface.Pages)
+u45.pass = require(game.ReplicatedStorage.Client.Gameplay.Actions.Pass)
+u45.playerHover = require(game.ReplicatedStorage.Client.Gameplay.PlayerHover)
+u45.placeDownPlacement = require(game.ReplicatedStorage.Modules.Items.PlaceDownPlacement)
+u45.placeDownPreview = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.PlaceDownPreview)
+u45.placedModelEntrance = require(game.ReplicatedStorage.Client.Gameplay.ItemEffects.PlacedModelEntrance)
+u45.playMenu = require(game.ReplicatedStorage.Client.Interface.PlayMenu)
+u45.pointsUI = require(game.ReplicatedStorage.Client.Interface.Points)
+u45.practiceBoundaryWorld = require(game.ReplicatedStorage.Modules.Gameplay.PracticeBoundaryWorld)
+u45.practiceItemPicker = require(game.ReplicatedStorage.Client.Interface.PracticeItemPicker)
+u45.practiceSession = require(game.ReplicatedStorage.Client.Gameplay.PracticeSession)
+u45.ragdoll = require(game.ReplicatedStorage.Modules.Characters.Ragdoll)
+u45.rainbowFlick = require(game.ReplicatedStorage.Modules.Actions.RainbowFlick)
+u45.rankedPostMatch = require(game.ReplicatedStorage.Client.Interface.RankedPostMatch)
+u45.remotes = require(game.ReplicatedStorage.Modules.Remotes)
+u45.reticleUI = require(game.ReplicatedStorage.Client.Interface.Reticle)
+u45.rewardedAds = require(game.ReplicatedStorage.Client.Interface.RewardedAds)
+u45.rollOverlay = require(game.ReplicatedStorage.Client.Interface.RollOverlay)
+u45.starterRolls = require(game.ReplicatedStorage.Client.Interface.StarterRolls)
+u45.scoreboardUI = require(game.ReplicatedStorage.Client.Interface.Scoreboard)
+u45.scorerCam = require(game.ReplicatedStorage.Client.Gameplay.Player.ScorerCam)
+u45.scorerCard = require(game.ReplicatedStorage.Client.Interface.ScorerCard)
+u45.screenShakeEffects = require(game.ReplicatedStorage.Client.Gameplay.Player.ScreenShakeEffects)
+u45.shoot = require(game.ReplicatedStorage.Client.Gameplay.Actions.Shoot)
+u45.shopCoinReminder = require(game.ReplicatedStorage.Client.Interface.ShopCoinReminder)
+u45.serverCooldownGrace = require(game.ReplicatedStorage.Modules.Actions.ServerCooldownGrace)
+u45.slideTackleInput = require(game.ReplicatedStorage.Client.Gameplay.Actions.SlideTackleInput)
+u45.sprint = require(game.ReplicatedStorage.Client.Gameplay.Player.Sprint)
+u45.statsUI = require(game.ReplicatedStorage.Client.Interface.Stats)
+u45.tackleEffects = require(game.ReplicatedStorage.Client.Gameplay.Actions.TackleEffects)
+u45.teamIdentity = require(game.ReplicatedStorage.Modules.Gameplay.TeamIdentity)
+u45.topbarUI = require(game.ReplicatedStorage.Client.Interface.Topbar)
+u45.turnControl = require(game.ReplicatedStorage.Client.Gameplay.Player.TurnControl)
+u45.tutorialInterface = require(game.ReplicatedStorage.Client.Interface.TutorialPrompt)
+u45.tutorialSession = require(game.ReplicatedStorage.Client.Gameplay.TutorialSession)
+u45.violenceDash = require(game.ReplicatedStorage.Client.Gameplay.Player.ViolenceDash)
+u45.volleyLockOnIndicator = require(game.ReplicatedStorage.Client.Gameplay.Visual.VolleyLockOnIndicator)
+u45.volleyOpportunity = require(game.ReplicatedStorage.Client.Gameplay.Actions.VolleyOpportunity)
+local LocalPlayer = Players.LocalPlayer
+local LaunchBlendSeconds = u45.ballRenderer.LaunchBlendSeconds
+local u982 = nil
+local BallRadius = 0
+local u984 = {}
+
+local function u985() -- Line: 161
+    return false
+end
+
+local Backquote = Enum.KeyCode.Backquote
+local u987 = {
+    [Enum.UserInputType.MouseButton1] = true,
+    [Enum.UserInputType.MouseButton2] = true,
+    [Enum.UserInputType.MouseButton3] = true,
+}
+local u994 = {}
+local u995 = false
+local u996 = nil
+local u997 = false
+local u998 = nil
+local u999 = nil
+local u1000 = nil
+local u1001 = false
+local u1002 = nil
+local u1003 = nil
+local u1004 = nil
+local u1005 = nil
+local u1006 = nil
+local u1008 = false
+local u1009 = false
+local u1010 = false
+local u1011 = nil
+local u1012 = nil
+local u1013 = {}
+local u1014 = {}
+local u1015 = {}
+local u1021 = u45.serverCooldownGrace.GetEnforcedSeconds(u45.rainbowFlick.Constants.CooldownSeconds)
+local u1022 = -u1021
+
+local function getRainbowFlickCooldownRemaining() -- Line: 208; upvalues: u1021 (val), u1022 (ref)
+    return (math.max(0, u1021 - ((os.clock()) - u1022)))
+end
+
+local function updateRainbowFlickCooldownState() -- Line: 212; upvalues: u1021 (val), u1022 (ref), u45 (val)
+    local v1 = math.max(0, u1021 - ((os.clock()) - u1022))
+    u45.controls.SetCooldown("RainbowFlick", v1 > 0, v1, u1021)
+end
+
+local function reconcileRainbowFlickCooldown(a1, a2) -- Line: 218; upvalues: u1022 (ref), u45 (val), u1021 (val)
+    u1022 = u45.serverCooldownGrace.GetReconciledStartClock(a1, a2, u1021)
+    local v1 = math.max(0, u1021 - ((os.clock()) - u1022))
+
+    u45.controls.SetCooldown("RainbowFlick", v1 > 0, v1, u1021)
+end
+
+local function clearPendingRainbowFlick()
+    -- Line: 227
+    -- upvalues: u1009 (ref), u45 (val), u1008 (ref), u1010 (ref), u1011 (ref), LocalPlayer (val)
+    if u1009 then
+        u45.volleyOpportunity.ClearPredictedLock()
+    end
+
+    u1008 = false
+    u1009 = false
+    u1010 = false
+    u1011 = nil
+
+    u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+end
+
+local function predictBallKick(a1, a2) -- Line: 249; upvalues: u45 (val), u1013 (val)
+    if a1 and a1.KickKind and a2 then
+        if u45.ballRenderer.GetMatchBallId() == u45.ballIds.MainMatch then
+            u45.replayRecorder.RecordPredictedBallKick(a1)
+        end
+
+        u45.ballVfx.PredictKick(a1, a2)
+
+        local v1, v2 = u45.ballRenderer.GetMovementState()
+        u45.landingPreview.Predict(u45.ballRenderer.GetMatchBallId(), v1, v2)
+
+        v2 = u45.gameplaySounds.PlayBallKick(a2, a1.KickKind, a1.KickChargeAlpha, a1.IsSupercharged or a1.IsSuperchargedRelease, u45.ballRenderer.GetBall())
+        v1 = u45.ballHitStamina.GetCost(a1.KickKind)
+
+        if a1.ActionId ~= nil and u1013[a1.ActionId] == nil then
+            local v3 = 0
+
+            if v1 then
+                local v4
+                _, v4 = u45.sprint.SpendStamina(v1, true)
+                v3 = v4 or 0
+            end
+
+            local v5 = {ActionIds = {a1.ActionId}, SpentStamina = v3, StopSound = v2}
+            u1013[a1.ActionId] = v5
+
+            if a1.FallbackActionId ~= nil and a1.FallbackActionId ~= a1.ActionId then
+                table.insert(v5.ActionIds, a1.FallbackActionId)
+
+                u1013[a1.FallbackActionId] = v5
+            end
+        end
+    end
+end
+
+local function rollbackUnconfirmedKickPredictions() -- Line: 291; upvalues: u1013 (val), u45 (val)
+    local v1 = {}
+
+    for i, j in u1013 do
+        u1013[i] = nil
+
+        if not v1[j] then
+            v1[j] = true
+            u45.sprint.RestoreStamina(j.SpentStamina)
+
+            if j.StopSound then
+                j.StopSound()
+            end
+        end
+    end
+end
+
+local function predictRainbowFlickDetach(a1, a2)
+    -- Line: 309
+    -- upvalues: u1008 (ref), u1022 (ref), u982 (ref), LocalPlayer (val), u1009 (ref), u45 (val), u1011 (ref)
+    -- upvalues: BallRadius (ref), predictBallKick (val)
+    if u1008 and u1022 == a1 then
+        if u982 ~= LocalPlayer.UserId and not u1009 then
+            return
+        end
+
+        local v1 = a2 + u45.rainbowFlick.Constants.BallDetachSeconds
+        local v2 = u45.rainbowFlick.GetCharacterLaunch(LocalPlayer.Character)
+
+        if not v2 then
+            return
+        end
+
+        local v3 = u45.actionCommands.RainbowFlick({
+            Mode = u45.actionCommands.Modes.RainbowFlickDetach,
+            AimDirection = v2.Direction,
+            ShotTime = v1,
+        })
+        local v4 = u1011
+        u1011 = u45.actionRemoteProtocol.Send(v3)
+        local v5 = u45.actorTeams.GetActorTeamName(LocalPlayer)
+        local v6 = u45.physics.NewState(v2.Position, v2.Velocity, BallRadius, v1)
+        v6.ActionId = v3.ActionId
+        v6.FallbackActionId = v4
+        v6.BlockedGoalTeamName = v5
+        v6.LastKickerTeamName = v5
+        v6.LastKickerUserId = LocalPlayer.UserId
+        v6.LastKickKind = u45.actionCommands.Kinds.RainbowFlick
+        v6.FlightStartedAt = v1
+
+        u45.ballRenderer.ApplyPredictedState(v6, true)
+
+        predictBallKick(
+            {
+                KickChargeAlpha = 1,
+                LaunchTrailsActive = true,
+                ActionId = v3.ActionId,
+                FallbackActionId = v4,
+                KickKind = u45.actionCommands.Kinds.RainbowFlick,
+                LastKickKind = u45.actionCommands.Kinds.RainbowFlick,
+                LastKickerTeamName = v5,
+                LastKickerUserId = LocalPlayer.UserId,
+            },
+            v2.Position
+        )
+    end
+end
+
+local function buildBoundaryWorld(a1) -- Line: 359; upvalues: u45 (val)
+    local v1 = u45.physics.BuildBoundaryWorld(a1)
+
+    while true do
+        if #v1.Solids <= 0 then
+            v2.DescendantAdded:Wait()
+
+            v1 = u45.physics.BuildBoundaryWorld(v2)
+            continue
+        end
+
+        if not (#v1.GroundSolids <= 0) then
+            break
+        end
+
+        v2.DescendantAdded:Wait()
+
+        v1 = u45.physics.BuildBoundaryWorld(v2)
+    end
+
+    return v1
+end
+
+local u1032 = {}
+local u1033 = nil
+
+local function invalidateBarricadeWorlds() -- Line: 378; upvalues: u1032 (val)
+    table.clear(u1032)
+end
+
+local function isBarricadeDescendant(a1) -- Line: 384; upvalues: u45 (val)
+    local v1 = u45.itemWorld.GetContainer()
+    local Parent = a1
+
+    while Parent.Parent do
+        if Parent.Parent == v1 then
+            break
+        end
+
+        Parent = Parent.Parent
+    end
+
+    return (u45.placeDownPlacement.GetPlacedConfig(Parent))
+        == u45.placeDownPlacement.Configs.barricades
+end
+
+local u1036 = {}
+
+local function watchBarricadeWindow(a1)
+    -- Line: 397
+    -- upvalues: u1036 (val), u45 (val), invalidateBarricadeWorlds (val)
+    u1036[a1] = ((a1:GetAttributeChangedSignal(u45.destructionSettings.BoundaryActiveUntilAttributeName)):Connect(invalidateBarricadeWorlds))
+end
+
+table.insert(
+    u984,
+    ((u45.itemWorld.GetContainer()).DescendantAdded:Connect(function(a1)
+        -- Line: 405
+        -- upvalues: u985 (ref), isBarricadeDescendant (val), u1032 (val), u1036 (val), u45 (val)
+        -- upvalues: invalidateBarricadeWorlds (val)
+        if u985() and a1:IsA("BasePart") and isBarricadeDescendant(a1) then
+            table.clear(u1032)
+
+            u1036[a1] = ((a1:GetAttributeChangedSignal(u45.destructionSettings.BoundaryActiveUntilAttributeName)):Connect(invalidateBarricadeWorlds))
+        end
+    end))
+)
+
+table.insert(
+    u984,
+    ((u45.itemWorld.GetContainer()).DescendantRemoving:Connect(function(a1)
+        -- Line: 418
+        -- upvalues: u1036 (val), u985 (ref), isBarricadeDescendant (val), u1032 (val)
+        local v1 = u1036[a1]
+
+        if v1 then
+            v1:Disconnect()
+
+            u1036[a1] = nil
+        end
+
+        if u985() and isBarricadeDescendant(a1) then
+            table.clear(u1032)
+        end
+    end))
+)
+
+local function withActiveBarricades(a1) -- Line: 430; upvalues: u45 (val), u1033 (ref), u1032 (val)
+    local v1 = u45.destructionSettings.GetLocallyDestroyedRevision()
+
+    if v1 ~= u1033 then
+        u1033 = v1
+        table.clear(u1032)
+    end
+
+    v1 = u1032[a1]
+
+    if not v1 then
+        local v2 = u45.barricadeStrikes.GetReplicatedBoundaryParts()
+        u1032[a1] = if not (#v2 > 0) then
+            a1
+        else
+            u45.physics.WithAdditionalBoundaryParts(a1, v2, u45.physics.BarricadeSolidProperties)
+    end
+
+    return v1
+end
+
+local function isLocalRagdolled() -- Line: 449; upvalues: u45 (val), LocalPlayer (val)
+    return u45.ragdoll.IsActorRagdolled(LocalPlayer)
+end
+
+local u1589 = nil
+local u1596 = nil
+
+local function hasLocalGameplayCharacter() -- Line: 458; upvalues: LocalPlayer (val), u1589 (ref), u1596 (ref)
+    local Character = LocalPlayer.Character
+
+    if Character ~= u1589 or not u1596 or u1596.Parent == nil then
+        u1589 = Character
+        u1596 = Character and Character:FindFirstChild("HumanoidRootPart")
+    end
+
+    return u1596 ~= nil
+end
+
+local function setMouseForceUnlocked(a1) -- Line: 468; upvalues: u45 (val), u996 (ref)
+    u45.mouseController.SetUnlocked("Ctrl", a1)
+
+    if a1 and not u996 then
+        u996 = u45.notifications.Information({
+            Title = "Mouse Unlocked",
+            Subtitle = "Click or press ~ to lock again",
+            Icon = "Default",
+            Color = "Rust",
+            Duration = true,
+        })
+        return
+    end
+
+    if not a1 and u996 then
+        u996.Close()
+
+        u996 = nil
+    end
+end
+
+local function cancelLocalActions(a1)
+    -- Line: 485
+    -- upvalues: rollbackUnconfirmedKickPredictions (val), u1009 (ref), u45 (val), u1008 (ref), u1010 (ref), u1011 (ref)
+    -- upvalues: LocalPlayer (val), u1012 (ref)
+    rollbackUnconfirmedKickPredictions()
+
+    if u1009 then
+        u45.volleyOpportunity.ClearPredictedLock()
+    end
+
+    u1008 = false
+    u1009 = false
+    u1010 = false
+    u1011 = nil
+
+    u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+
+    u1012 = nil
+    u45.dodge.Cleanup()
+    u45.emoteController.Cleanup()
+    u45.goalkeeperRole.Cleanup()
+    u45.slideTackleInput.Cleanup()
+    u45.tackleEffects.Cleanup()
+    u45.pass.Cleanup()
+    u45.shoot.Cleanup()
+    u45.aim.Clear()
+    u45.sprint.Cleanup()
+
+    if not a1 then
+        u45.grapplePull.Cleanup()
+        u45.itemUseState.Cleanup()
+
+        local Character = LocalPlayer.Character
+        u45.bazookaRecoil.Stop(Character and Character:FindFirstChild("HumanoidRootPart"))
+        u45.localItemMotion.Cleanup()
+    end
+
+    u45.violenceDash.Cleanup()
+    u45.movement.SetJumpStateBlocked("SlideTackle", false)
+end
+
+local function disconnectGameplayConnections() -- Line: 514; upvalues: u984 (val), u1036 (val)
+    for i, j in u984 do
+        j:Disconnect()
+    end
+
+    table.clear(u984)
+
+    for k, n in u1036 do
+        n:Disconnect()
+    end
+
+    table.clear(u1036)
+end
+
+local u1071 = nil
+
+local function applyStatsSlotSwap() -- Line: 575; upvalues: u45 (val), u997 (ref), u999 (ref), u1071 (ref)
+    local u38, u73, v1
+    local v2 = u45.tutorialSession.IsActive()
+    local v3 = u997
+        or u45.practiceSession.IsActive() or u45.practiceSession.IsInWing() or v2
+
+    if not u45.device.IsPhoneLayout() then
+        u38 = not (u997 or v2) or u45.matchResults.IsResultsVisible()
+        v1 = v3
+    else
+        u38 = not v3 or u45.matchResults.IsResultsVisible()
+        v1 = not u38
+    end
+
+    if not v2 then
+        u73 = v1 and u45.matchSettings.AreItemsEnabled()
+
+        if u999 and u999.MatchMode == u45.matchSettings.Constants.ModeNames.Ranked then
+            u73 = u73 and u999.ItemsEnabled == true
+        end
+    else
+        u73 = v1 and u45.tutorialSession.IsItemsUIVisible()
+    end
+
+    local v4 = u73
+    local u86 = (tostring(u38)) .. tostring(v4)
+
+    if u1071 == u86 then
+        return
+    end
+
+    u1071 = u86
+    u45.screenTransition.WhenCovered(function()
+        -- Line: 606
+        -- upvalues: u1071 (upval), u86 (val), u45 (upval), u38 (ref), u73 (ref)
+        if u1071 == u86 then
+            u45.statsUI.SetVisible(u38)
+            u45.itemsUI.SetVisible(u73)
+            u45.notifications.SetItemsVisible(u73)
+            u45.activity.SetItemsVisible(u73)
+            u45.controls.SetItemSlotsBlocked("HotbarHidden", not u73)
+        end
+    end)
+end
+
+table.insert(
+    u984,
+    ((UserInputService:GetPropertyChangedSignal("PreferredInput")):Connect(function()
+        -- Line: 621
+        -- upvalues: u985 (ref), applyStatsSlotSwap (val)
+        if u985() then
+            applyStatsSlotSwap()
+        end
+    end))
+)
+
+local function applyPracticeItemPicker() -- Line: 627; upvalues: u45 (val)
+    u45.practiceItemPicker.SetAvailable((u45.practiceSession.IsActive() or u45.practiceSession.IsInWing()) and u45.matchSettings.AreItemsEnabled())
+end
+
+table.insert(
+    u984,
+    (u45.matchSettings.OnItemsEnabledChanged(function()
+        -- Line: 632
+        -- upvalues: u985 (ref), applyStatsSlotSwap (val), u45 (val)
+        if u985() then
+            applyStatsSlotSwap()
+            u45.practiceItemPicker.SetAvailable((u45.practiceSession.IsActive() or u45.practiceSession.IsInWing()) and u45.matchSettings.AreItemsEnabled())
+        end
+    end))
+)
+
+local function applySharedGameplayPresentation()
+    -- Line: 644
+    -- upvalues: u45 (val), u997 (ref), u1002 (ref), u1003 (ref), applyStatsSlotSwap (val)
+    local v1 = u45.tutorialSession.IsActive()
+    local v2 = u997
+        or u45.practiceSession.IsActive() or u45.practiceSession.IsInWing() or v1
+    local v3 = u45.practiceSession.IsActive() or u45.practiceSession.IsInWing()
+
+    u45.mouseController.SetUnlocked("Lobby", not v2)
+    u45.mouseController.SetUnlocked("TutorialRolls", u45.tutorialSession.IsArenaRollsStage())
+    u45.cameraOffsetController.SetInMatch(v2, if not u45.screenTransition.IsCoverActive() then 0.3 else 0)
+    u45.tackleEffects.SetChargeVisible(v2)
+
+    v2 = u997 or v3 or u45.tutorialSession.IsStaminaActive()
+    u45.sprint.SetUnlimitedStamina("OutsideGameplay", not v2)
+    u45.sprint.SetHudVisible(v2)
+    u45.gameplaySounds.SetPracticeSuppressed(v3 or v1)
+    u45.music.SetTutorialActive(v1)
+    u45.matchUI.SetLifecyclePresentationSuppressed(v3 or v1)
+    u45.notifications.SetInPractice(v3 or v1)
+    u45.topbarUI.SetTutorialHidden(v1)
+    u45.matchUI.SetTutorialHidden(v1)
+    u45.notifications.SetTutorialSuppressed(v1)
+    u45.pointsUI.SetTutorialSuppressed(v1 and not u45.tutorialSession.IsItemsUIVisible())
+    u45.pointsUI.SetTutorialActive(v1)
+
+    if v3 then
+        if u1002 then
+            u1002.Close()
+
+            u1002 = nil
+        end
+    elseif v1 and u1002 then
+        u1002.Close()
+
+        u1002 = nil
+    end
+
+    if not v3 then
+        if not v3 and u1003 then
+            u1003.Close()
+
+            u1003 = nil
+        end
+    elseif not u1003 then
+        u1003 = u45.notifications.Information({
+            Title = "Practice area",
+            Subtitle = "Return to the lobby to enter a match",
+            Color = "Rust",
+            Duration = true,
+        })
+    elseif not v3 and u1003 then
+        u1003.Close()
+
+        u1003 = nil
+    end
+
+    applyStatsSlotSwap()
+end
+
+local u1094 = false
+
+local function isBallUIActive() -- Line: 706; upvalues: u997 (ref), u1094 (ref)
+    return u997 or u1094
+end
+
+local function applyTutorialBallUI() -- Line: 710; upvalues: u45 (val), u1094 (ref), u997 (ref), u982 (ref)
+    local v1 = u45.tutorialSession.IsActive()
+        and u45.ballIds.IsTutorialBallId(u45.ballRenderer.GetMatchBallId())
+
+    if v1 == u1094 then
+        return
+    end
+
+    u45.ballRenderer.SetTutorialBallActive(v1)
+    u45.ballCarrierIndicator.SetTutorialBallActive(v1)
+    u45.ballCarrierIndicator.SetOwnerUserId(if not u997 and not v1 then nil else u982)
+end
+
+local function applyMatchState(a1)
+    -- Line: 722
+    -- upvalues: u999 (ref), u45 (val), u997 (ref), u998 (ref), cancelLocalActions (val), u1001 (ref), u1004 (ref)
+    -- upvalues: u1006 (ref), u1005 (ref), applySharedGameplayPresentation (val), applyStatsSlotSwap (val), u1094 (ref)
+    -- upvalues: u982 (ref)
+    u999 = a1
+    local v1 = u45.teamIdentity.Set(a1.TeamClubs)
+    local v2 = u997
+    u998 = a1.LocalTeamName
+    u997 = a1.LocalTeamName ~= nil
+
+    u45.controls.SetRainbowFlickUnlocked(a1.IsRainbowFlickUnlocked == true)
+    u45.lobbyVisibility.UpdateMatchState(a1)
+
+    if v2 and not u997 then
+        cancelLocalActions()
+    end
+
+    local v3 = u45.practiceSession.IsActive()
+        or u45.practiceSession.IsInWing() or u45.tutorialSession.IsActive()
+
+    if not v3 and a1.IsComplete and not u1001 then
+        u45.gameplaySounds.PlayMatchEnd(a1.MatchStartId)
+    end
+
+    u1001 = a1.IsComplete
+    local v4 = a1.IsOvertime == true
+
+    if not v3 and u1004 == false and v4 then
+        u45.gameplaySounds.PlayOvertime()
+    end
+
+    u1004 = v4
+    v4 = a1.LastChanceTeamName ~= nil
+
+    if v1 and u1006 then
+        u1006.Notification.Close()
+
+        u1006 = nil
+        u1005 = nil
+    end
+
+    if not v3 and u1005 ~= true and v4 then
+        if u1005 == false then
+            u45.gameplaySounds.PlayLastChance()
+        end
+
+        v1 = u45.teamIdentity.Get(u45.matchSettings.GetOpposingTeamName(a1.LastChanceTeamName))
+        u1006 = {
+            Notification = u45.notifications.Information(u45.matchSettings.GetLastChanceNotification(a1.LastChanceTeamName, u45.colorPalette.Get(a1.LastChanceTeamName), v1 and v1.Name)),
+            Team1Score = a1.Team1Score,
+            Team2Score = a1.Team2Score,
+        }
+    end
+
+    u1005 = v4
+
+    if u1006 then
+        if not v4
+            or a1.Team1Score ~= u1006.Team1Score
+            or a1.Team2Score ~= u1006.Team2Score then
+            u1006.Notification.Close()
+
+            u1006 = nil
+        end
+    end
+
+    u45.kickoffFreeze.UpdateMatchState(a1)
+    u45.music.UpdateMatchState(a1)
+    u45.gameplayTips.UpdateMatchState(a1)
+
+    if v2 ~= u997 then
+        u45.ballRenderer.SetInMatch(u997)
+        u45.replayRecorder.SetInMatch(u997)
+        u45.ballCarrierIndicator.SetInMatch(u997)
+        u45.controlsUI.SetLeftVisible(u997)
+        applySharedGameplayPresentation()
+    end
+
+    u45.notifications.SetInMatch(u997)
+    u45.gameplaySounds.SetInMatch(u997)
+    u45.matchUI.Update(a1)
+    u45.scoreboardUI.Update(a1)
+    u45.rankedPostMatch.UpdateMatchState(a1)
+    u45.matchLeave.Update(a1)
+    u45.playMenu.Update(a1)
+    u45.starterRolls.UpdateMatchState(a1)
+    u45.dailyRewards.UpdateMatchState(a1)
+    u45.shopCoinReminder.UpdateMatchState(a1)
+    u45.eventPrompt.UpdateMatchState(a1)
+    u45.rewardedAds.UpdateMatchState(a1)
+    u45.actorTeams.UpdateMatchState(a1)
+    u45.callForPass.UpdateMatchState(a1)
+    u45.crowd.UpdateMatchState(a1)
+    u45.ballCarrierIndicator.UpdateMatchState(a1)
+    u45.nametags.UpdateMatchState(a1)
+    u45.playerHover.UpdateMatchState(a1)
+    u45.placeDownPreview.UpdateMatchState(a1)
+    u45.placedModelEntrance.UpdateMatchState(a1)
+    u45.landmineHeldTints.UpdateMatchState(a1)
+    u45.chatTeamDots.UpdateMatchState(a1)
+    u45.goalCrossingPreview.UpdateMatchState(a1)
+    u45.scorerCam.UpdateMatchState(a1)
+    u45.goalReplay.UpdateMatchState(a1)
+    u45.autoCamera.UpdateMatchState(a1)
+    u45.matchCeremony.UpdateMatchState(a1)
+    u45.accolades.UpdateMatchState(a1)
+    u45.matchResults.UpdateMatchState(a1)
+    applyStatsSlotSwap()
+    u45.ballCarrierIndicator.SetOwnerUserId(if not u997 and not u1094 then nil else u982)
+end
+
+local function refreshStatStateConsumers(a1) -- Line: 838; upvalues: u45 (val)
+    u45.scoreboardUI.Update(a1)
+end
+
+local function receiveMatchState(a1) -- Line: 848; upvalues: u45 (val), u1000 (ref), u999 (ref), applyMatchState (val)
+    if a1.Kind == u45.matchStateProtocol.Kinds.StatDelta then
+        local v1 = u1000 or u999
+
+        if u45.matchStateProtocol.ApplyStatDelta(v1, a1) and v1 == u999 then
+            u45.scoreboardUI.Update(v1)
+        end
+
+        return
+    end
+
+    u45.matchStateProtocol.CarryForwardStats(a1, u1000 or u999)
+
+    if a1.LocalTeamName then
+        u45.goalEffect.Preload(a1.GoalEffectNames)
+    end
+
+    u1000 = a1
+    u45.screenTransition.WhenCovered(function()
+        -- Line: 864
+        -- upvalues: u1000 (upval), a1 (val), applyMatchState (upval)
+        if u1000 ~= a1 then
+            return
+        end
+
+        u1000 = nil
+        applyMatchState(a1)
+    end)
+end
+
+local function endChargeFromServer(a1, a2) -- Line: 875; upvalues: u45 (val)
+    if not a2 then
+        u45.pass.CancelCharge()
+    end
+
+    if a1 and u45.shoot.IsCharging() then
+        u45.shoot.CancelCharge()
+    end
+end
+
+local function updateBallCarrierJumpState(a1) -- Line: 885; upvalues: u45 (val)
+    local v1 = a1 and not u45.goalkeeperRole.IsGoalkeeper()
+    u45.movement.SetJumpStateBlocked("BallCarrier", v1)
+
+    u45.movement.SetMinimum(
+        "BallCarrier",
+        if not v1 then nil else {JumpHeight = 0}
+    )
+
+    u45.movement.SetBallActionSharedKeyClaim(a1)
+end
+
+local function u1102(a1) -- Line: 892; upvalues: u45 (val), updateBallCarrierJumpState (val)
+    u45.reticleUI.SetHasBall(a1)
+    u45.sprint.SetHasBall(a1)
+    updateBallCarrierJumpState(a1)
+end
+
+local function canRainbowFlickVolley()
+    -- Line: 898
+    -- upvalues: u982 (ref), LocalPlayer (val), u45 (val), u1021 (val), u1022 (ref)
+    local v1 = false
+
+    if u982 ~= LocalPlayer.UserId then
+        v1 = not u45.pass.IsCharging()
+
+        if v1 then
+            v1 = not u45.shoot.IsCharging()
+
+            if v1 then
+                v1 = false
+
+                if (math.max(0, u1021 - ((os.clock()) - u1022))) <= 0 then
+                    v1 = u45.pass.IsVolleyAvailable()
+                end
+            end
+        end
+    end
+
+    return v1
+end
+
+local function shouldPreserveVolleyRainbowFlick(a1)
+    -- Line: 906
+    -- upvalues: u1009 (ref), u45 (val), LocalPlayer (val), u1010 (ref)
+    if not u1009 then
+        return false
+    end
+
+    if a1.KickKind == u45.actionCommands.Kinds.RainbowFlick
+        and a1.LastKickerUserId == LocalPlayer.UserId then
+        return false
+    end
+
+    if a1.VolleyUserId == LocalPlayer.UserId then
+        u1010 = true
+        return true
+    end
+
+    local v1 = false
+
+    if a1.VolleyUserId == nil then
+        v1 = not u1010
+    end
+
+    return v1
+end
+
+local function updateGoalkeeperControlAvailability()
+    -- Line: 925
+    -- upvalues: u45 (val), u982 (ref), LocalPlayer (val), u1021 (val), u1022 (ref)
+    local v1 = u45.goalkeeperRole.IsGoalkeeper()
+    local v2 = u982 == LocalPlayer.UserId
+    local SetAvailabilityBlocked = u45.controls.SetAvailabilityBlocked
+    local v3 = not v2
+
+    if v3 then
+        local v4 = false
+
+        if u982 ~= LocalPlayer.UserId then
+            v4 = not u45.pass.IsCharging()
+
+            if v4 then
+                v4 = not u45.shoot.IsCharging()
+
+                if v4 then
+                    v4 = false
+
+                    if (math.max(0, u1021 - ((os.clock()) - u1022))) <= 0 then
+                        v4 = u45.pass.IsVolleyAvailable()
+                    end
+                end
+            end
+        end
+
+        v3 = not v4
+    end
+
+    SetAvailabilityBlocked("RainbowFlick", "NotOwner", v3)
+    u45.controls.SetAvailabilityBlocked("RainbowFlick", "Goalkeeper", v1)
+    u45.tackleEffects.SetGoalkeeper(v1)
+    u45.goalkeeperRole.UpdatePossession()
+end
+
+local function setOwner(a1, a2, a3)
+    -- Line: 940
+    -- upvalues: u982 (ref), LocalPlayer (val), u45 (val), u1009 (ref), u1008 (ref), u1010 (ref), u1011 (ref)
+    -- upvalues: updateGoalkeeperControlAvailability (val), u997 (ref), u1094 (ref), u1102 (ref)
+    local v1 = u982 == LocalPlayer.UserId
+
+    if a1 == LocalPlayer.UserId and a1 ~= u982 then
+        u45.gameplaySounds.PlayBallPossession()
+    end
+
+    u982 = a1
+
+    if a1 ~= LocalPlayer.UserId and not a3 then
+        if u1009 then
+            u45.volleyOpportunity.ClearPredictedLock()
+        end
+
+        u1008 = false
+        u1009 = false
+        u1010 = false
+        u1011 = nil
+
+        u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+    end
+
+    u45.tackleEffects.SetOwnerUserId(a1)
+    u45.callForPass.SetOwnerUserId(a1)
+    u45.pass.SetOwnerUserId(a1)
+    updateGoalkeeperControlAvailability()
+    u45.shoot.SetOwnerUserId(a1)
+    u45.dodge.SetOwnerUserId(a1)
+    u45.slideTackleInput.SetOwnerUserId(a1)
+    u45.bodyTilt.SetOwnerUserId(a1)
+    u45.grapplePull.SetOwnerUserId(a1)
+
+    local v2 = v1 and a1 ~= LocalPlayer.UserId
+
+    if not a2 then
+        u45.pass.CancelCharge()
+    end
+
+    if v2 and u45.shoot.IsCharging() then
+        u45.shoot.CancelCharge()
+    end
+
+    u45.ballCarrierIndicator.SetOwnerUserId(if not u997 and not u1094 then nil else a1)
+    u45.characterAnimations.SetOwnerUserId(a1)
+    u1102(a1 == LocalPlayer.UserId)
+end
+
+local function playBallContactShake(a1) -- Line: 965; upvalues: LocalPlayer (val), u45 (val)
+    if a1.ContactUserId and a1.ContactSpeed then
+        local v1 = {Actor = a1.ContactUserId, Self = a1.ContactUserId == LocalPlayer.UserId}
+
+        if not a1.IsDiveCatch and not a1.IsGoalkeeperJumpCatch then
+            u45.screenShakeEffects.PlayBallImpact(a1.ContactSpeed, v1)
+            return
+        end
+
+        u45.screenShakeEffects.Play("GoalkeeperCatch", v1)
+    end
+end
+
+local function buildReceivedState(a1) -- Line: 981
+    return {
+        ActionId = a1.ActionId,
+        RejectedActionId = a1.RejectedActionId,
+        MovementSequence = a1.MovementSequence,
+        InitialPosition = a1.InitialPosition,
+        InitialVelocity = a1.InitialVelocity,
+        InitialSpin = a1.InitialSpin,
+        StartedAt = a1.StartedAt,
+        Position = a1.Position,
+        Velocity = a1.Velocity,
+        Spin = a1.Spin,
+        UpdatedAt = a1.UpdatedAt,
+        Radius = a1.Radius,
+        Mode = a1.Mode,
+        GroundNormal = a1.GroundNormal,
+        GroundSolidIndex = a1.GroundSolidIndex,
+        BlockedGoalTeamName = a1.BlockedGoalTeamName,
+        LastKickerTeamName = a1.LastKickerTeamName,
+        LastKickerUserId = a1.LastKickerUserId,
+        LastKickKind = a1.LastKickKind,
+        LastPassType = a1.LastPassType,
+        BulldozesOpponents = a1.BulldozesOpponents == true,
+        VolleyUserId = a1.VolleyUserId,
+        VolleyLockedAt = a1.VolleyLockedAt,
+        VolleyArriveAt = a1.VolleyArriveAt,
+        VolleyTargetKind = a1.VolleyTargetKind,
+        FlightStartedAt = a1.FlightStartedAt,
+    }
+end
+
+local function refreshLandingPreview(a1, a2, a3) -- Line: 1012; upvalues: u45 (val)
+    local v1, v2 = u45.ballRenderer.GetAuthoritativeMovementStateById(a1.BallId)
+
+    if v1 then
+        a2 = v1
+        a3 = v2
+    end
+
+    local Refresh = u45.landingPreview.Refresh
+    local BallId = a1.BallId
+    local v3 = false
+
+    if a1.LandingPreviewActive == true then
+        v3 = false
+
+        if a1.VolleyUserId == nil then
+            v3 = a1.Hidden ~= true
+        end
+    end
+
+    Refresh(
+        BallId,
+        a2,
+        a3,
+        v3,
+        {
+            LandingPreviewEffectPosition = a1.LandingPreviewEffectPosition,
+            LandingPreviewEvaluated = a1.LandingPreviewEvaluated == true,
+            LandingPreviewTime = a1.LandingPreviewTime,
+            IsContinuous = a1.IsContinuousSync == true,
+            IsFreshKick = a1.KickKind ~= nil,
+            IsHidden = a1.Hidden == true,
+            IsSnapshot = a1.Snap == true,
+            RejectedActionId = a1.RejectedActionId,
+        }
+    )
+end
+
+local function recordReceivedBallState(a1) -- Line: 1036; upvalues: u1014 (val)
+    u1014[a1.BallId] = {
+        FlightStartedAt = a1.FlightStartedAt,
+        Kind = a1.Kind,
+        MovementSequence = a1.MovementSequence or 0,
+        OwnerUserId = a1.OwnerUserId,
+        UpdatedAt = a1.UpdatedAt,
+    }
+end
+
+local function acceptContinuousBallState(a1) -- Line: 1048; upvalues: u1014 (val)
+    local v1 = u1014[a1.BallId]
+
+    if v1
+        and v1.Kind == "Movement"
+        and v1.FlightStartedAt == a1.FlightStartedAt
+        and a1.MovementSequence
+        and not (a1.MovementSequence <= v1.MovementSequence) then
+        if a1.UpdatedAt and v1.UpdatedAt and a1.UpdatedAt < v1.UpdatedAt then
+            return false
+        end
+
+        u1014[a1.BallId] = {
+            FlightStartedAt = a1.FlightStartedAt,
+            Kind = a1.Kind,
+            MovementSequence = a1.MovementSequence or 0,
+            OwnerUserId = a1.OwnerUserId,
+            UpdatedAt = a1.UpdatedAt,
+        }
+
+        return true
+    end
+
+    return false
+end
+
+local function isNewerBallState(a1) -- Line: 1065; upvalues: u1014 (val)
+    local v1 = u1014[a1.BallId]
+
+    if not v1 then
+        return true
+    end
+
+    if a1.MovementSequence and a1.MovementSequence <= v1.MovementSequence then
+        return false
+    end
+
+    if a1.FlightStartedAt == v1.FlightStartedAt
+        and a1.UpdatedAt
+        and v1.UpdatedAt
+        and a1.UpdatedAt < v1.UpdatedAt then
+        return false
+    end
+
+    return true
+end
+
+local function presentGoalkeeperCatch(a1, a2) -- Line: 1084; upvalues: u45 (val)
+    local v1 = u45.actors.GetByUserId(a1.OwnerUserId)
+    local Character = v1 and v1.Character
+
+    if a1.IsGoalkeeperJumpCatch then
+        u45.characterAnimations.PlayGoalkeeperJumpCaught(Character)
+    end
+
+    if u45.goalkeeperDivePresentation.SwitchToCaught(Character) and a2 then
+        u45.goalkeeperRole.HandleDiveCatch()
+    end
+
+    return Character
+end
+
+local function presentLocalGoalkeeperImpact(a1) -- Line: 1098; upvalues: LocalPlayer (val), u45 (val)
+    if a1.ContactUserId == LocalPlayer.UserId and a1.GoalkeeperImpactVelocity then
+        u45.goalkeeperRole.HandleGoalkeeperImpact(a1.GoalkeeperImpactVelocity)
+    end
+end
+
+local function receiveSecondaryBallState(a1, a2)
+    -- Line: 1106
+    -- upvalues: u45 (val), presentGoalkeeperCatch (val), buildReceivedState (val), refreshLandingPreview (val)
+    local v1 = u45.ballRenderer.GetOrCreateRenderer(a1.BallId)
+
+    if a1.Kind == "Owned" then
+        v1.SetOwned(a1.OwnerUserId, u45.ballRenderer.PickupBlendSeconds, a1.RejectedActionId)
+        presentGoalkeeperCatch(a1, false)
+        u45.landingPreview.Hide(a1.BallId)
+
+        return
+    end
+
+    if a1.Kind == "Movement" and a2 ~= false then
+        local v2
+        local v3 = buildReceivedState(a1)
+
+        v1.ApplyState(v3, if not a1.Snap then 0.1 else 0, nil, a1.ContactKind)
+
+        _, v2 = v1.GetMovementState()
+        refreshLandingPreview(a1, v3, v2)
+    end
+end
+
+local function receiveState(a1, a2)
+    -- Line: 1120
+    -- upvalues: u1014 (val), u1015 (val), u45 (val), LocalPlayer (val), u982 (ref), setOwner (val)
+    -- upvalues: receiveSecondaryBallState (val), buildReceivedState (val), rollbackUnconfirmedKickPredictions (val)
+    -- upvalues: presentGoalkeeperCatch (val), playBallContactShake (val), u1009 (ref), u1010 (ref)
+    -- upvalues: LaunchBlendSeconds (val), refreshLandingPreview (val), u1013 (val)
+    local v1, v2, v3
+
+    if a1.Kind == "Removed" then
+        u1014[a1.BallId] = nil
+        u1015[a1.BallId] = nil
+
+        u45.landingPreview.Hide(a1.BallId)
+
+        if a1.BallId == u45.ballRenderer.GetMatchBallId() then
+            local ReplacementBallId = a1.ReplacementBallId and u1014[a1.ReplacementBallId]
+            local OwnerUserId = if not ReplacementBallId then
+                nil
+            else
+                if ReplacementBallId.Kind ~= "Owned" then nil else ReplacementBallId.OwnerUserId
+
+            if OwnerUserId ~= LocalPlayer.UserId then
+                v1 = u45.pass.ShouldPreserveVolleyForOwnership(OwnerUserId)
+            else
+                v1 = true
+
+                if u982 ~= LocalPlayer.UserId then
+                    v1 = u45.pass.ShouldPreserveVolleyForOwnership(OwnerUserId)
+                end
+            end
+
+            setOwner(OwnerUserId, v1)
+        end
+
+        u45.ballRenderer.RemoveRenderer(a1.BallId, a1)
+
+        return
+    end
+
+    if a1.ContactUserId == LocalPlayer.UserId and a1.GoalkeeperImpactVelocity then
+        u45.goalkeeperRole.HandleGoalkeeperImpact(a1.GoalkeeperImpactVelocity)
+    end
+
+    if a1.Kind == "Owned"
+        and a1.OwnerUserId == LocalPlayer.UserId
+        and u45.ballIds.IsPracticeBallId(a1.BallId)
+        and a1.BallId ~= u45.ballRenderer.GetMatchBallId() then
+        u45.ballRenderer.SetMatchBallId(a1.BallId)
+    end
+
+    if a1.SkinName then
+        u45.ballRenderer.SetSkin(a1.BallId, a1.SkinName)
+    end
+
+    if a1.Kind == "Owned" or a1.Kind == "Movement" then
+        v1 = false
+
+        if a1.Kind == "Movement" then
+            v1 = a1.Hidden == true
+        end
+
+        u45.ballRenderer.SetHidden(a1.BallId, v1)
+
+        if a1.BallId == u45.ballRenderer.GetMatchBallId() then
+            u45.ballCarrierIndicator.SetBallHidden(v1)
+        end
+    end
+
+    u45.crowd.ReceiveBallState(a1)
+
+    if a1.BallId ~= u45.ballRenderer.GetMatchBallId() then
+        receiveSecondaryBallState(a1, a2)
+        return
+    end
+
+    v1 = if a1.Kind ~= "Movement" then nil else buildReceivedState(a1)
+
+    if v1 and u45.ballRenderer.ShouldPreservePredictionForMovement(v1, a1.ContactKind) then
+        return
+    end
+
+    if a1.Kind == "Owned"
+        and u45.ballRenderer.ShouldPreservePredictionForOwned(a1.OwnerUserId, a1.RejectedActionId) then
+        return
+    end
+
+    u45.holdUI.ReceiveBallState(a1)
+
+    if a1.RejectedActionId then
+        u45.shoot.HandleReleaseRejected(a1.RejectedActionId, a1.CooldownRemainingSeconds, a1.CooldownEndsAt)
+    end
+
+    if a1.ContactKind == "Trap" or a1.ContactKind == "Bounce" then
+        u45.ballVfx.PlayPlayerBounce()
+    end
+
+    local v4 = false
+    local v5 = nil
+
+    if a1.Kind == "Owned" then
+        rollbackUnconfirmedKickPredictions()
+
+        if a1.OwnerUserId ~= LocalPlayer.UserId then
+            v2 = u45.pass.ShouldPreserveVolleyForOwnership(a1.OwnerUserId)
+        else
+            v2 = true
+
+            if u982 ~= LocalPlayer.UserId then
+                v2 = u45.pass.ShouldPreserveVolleyForOwnership(a1.OwnerUserId)
+            end
+        end
+
+        setOwner(a1.OwnerUserId, v2)
+
+        local SetOwned = u45.ballRenderer.SetOwned
+        local PickupBlendSeconds = if not a1.IsDiveCatch then
+            u45.ballRenderer.PickupBlendSeconds
+        else
+            0.1
+
+        SetOwned(u982, PickupBlendSeconds, a1.RejectedActionId)
+        u45.landingPreview.Hide(a1.BallId)
+        u45.goalCrossingPreview.Hide()
+
+        v2 = presentGoalkeeperCatch(a1, a1.OwnerUserId == LocalPlayer.UserId)
+
+        if a1.ContactUserId then
+            u45.gameplaySounds.PlayBallReceive(v2, a1.ContactSpeed)
+
+            if v2 then
+                u45.characterAnimations.PlayJumpBump(v2)
+            end
+
+            playBallContactShake(a1)
+        end
+    elseif a1.Kind == "Movement" then
+        if a2 ~= false then
+            local v6, v7
+            v2 = u45.ballRenderer.GetTerminalVisualSourceKind()
+
+            if v2 == "Owned" then
+                v5 = u45.ballRenderer.GetPosition()
+            end
+
+            local v8 = u45.pass.ShouldPreserveVolleyForMovement(a1.VolleyUserId)
+
+            if not u1009 then
+                v7 = false
+            elseif a1.KickKind ~= u45.actionCommands.Kinds.RainbowFlick then
+                if a1.VolleyUserId ~= LocalPlayer.UserId then
+                    v7 = false
+
+                    if a1.VolleyUserId == nil then
+                        v7 = not u1010
+                    end
+                else
+                    u1010 = true
+                    v7 = true
+                end
+            elseif a1.LastKickerUserId == LocalPlayer.UserId then
+                v7 = false
+            elseif a1.VolleyUserId ~= LocalPlayer.UserId then
+                v7 = false
+
+                if a1.VolleyUserId == nil then
+                    v7 = not u1010
+                end
+            else
+                u1010 = true
+                v7 = true
+            end
+
+            setOwner(nil, v8, v7)
+            u45.tackleEffects.SetVolleyUserId(a1.VolleyUserId)
+
+            v3 = 0
+
+            if not a1.Snap then
+                v3 = if v2 ~= "Owned" then 0.1 else LaunchBlendSeconds
+            end
+
+            v4 = u45.ballRenderer.ApplyState(v1, v3, a1.BlendFromPosition, a1.ContactKind)
+                == true
+            u45.chargePathPreview.RefreshLive(a1.KickKind ~= nil)
+
+            v6, v8 = u45.ballRenderer.GetAuthoritativeMovementState()
+            u45.goalCrossingPreview.Refresh(v6, v8, a1)
+            refreshLandingPreview(a1, v1, v8)
+        end
+
+        if a1.ContactUserId then
+            v2 = u45.actors.GetByUserId(a1.ContactUserId)
+            u45.gameplaySounds.PlayBallCharacterBounce(v2 and v2.Character, a1.ContactBounceAlpha, u45.ballRenderer.GetPosition() or a1.ContactPosition, u45.ballRenderer.GetBall())
+
+            if v2 and v2.Character then
+                u45.characterAnimations.PlayJumpBump(v2.Character)
+            end
+
+            playBallContactShake(a1)
+        end
+    end
+
+    v1 = u45.ballVfx.ReceiveState(a1, v5)
+
+    if a1.Kind == "Movement"
+        and a2 ~= false
+        and next(u1013) ~= nil
+        and a1.IsContinuousSync ~= true then
+        if a1.VolleyUserId ~= LocalPlayer.UserId or a1.KickKind then
+            if not a1.KickKind
+                or a1.LastKickerUserId ~= LocalPlayer.UserId
+                or a1.ActionId == nil
+                or u1013[a1.ActionId] == nil then
+                rollbackUnconfirmedKickPredictions()
+            end
+        end
+    end
+
+    if a1.Kind == "Movement" and a1.KickKind then
+        if not v1 and not v4 then
+            u45.gameplaySounds.PlayBallKick(v5 or a1.KickPosition or u45.ballRenderer.GetBall(), a1.KickKind, a1.KickChargeAlpha, a1.IsSupercharged or a1.IsSuperchargedRelease, u45.ballRenderer.GetBall())
+        end
+
+        if a1.LastKickerUserId == LocalPlayer.UserId then
+            v2 = u45.ballHitStamina.GetCost(a1.KickKind)
+            v3 = not (a1.ActionId == nil) and u1013[a1.ActionId] or nil
+
+            if v3 ~= nil then
+                for i, j in v3.ActionIds do
+                    if u1013[j] == v3 then
+                        u1013[j] = nil
+                    end
+                end
+            elseif v2 then
+                u45.sprint.SpendStamina(v2, true)
+            end
+
+            if a1.KickKind == u45.actionCommands.Kinds.RainbowFlick then
+                u45.reticleUI.PulseKick()
+            end
+        end
+    end
+
+    if a1.OwnerUserId ~= LocalPlayer.UserId then
+        local MainMatch = u45.practiceSession.GetLocalPracticeBallId()
+            or (if not u45.ballIds.IsPracticeBallId(a1.BallId) then
+                nil
+            else
+                u45.ballIds.MainMatch)
+
+        if MainMatch then
+            u45.ballRenderer.SetMatchBallId(MainMatch)
+        end
+    end
+end
+
+local function receiveNotification(a1) -- Line: 1369; upvalues: u45 (val), u1002 (ref)
+    u45.screenTransition.WhenRevealed(function() -- Line: 1370; upvalues: a1 (val), u45 (upval), u1002 (upval)
+        local v1
+
+        if not a1.SuppressInPractice then
+            if a1.Confirm then
+                u45.confirmPopup.Show({Title = a1.Title, Body = a1.Subtitle})
+                return
+            end
+
+            v1 = u45.notifications.Information({
+                Title = a1.Title,
+                AllowDuringTutorial = a1.AllowDuringTutorial,
+                Subtitle = a1.Subtitle,
+                SubtitleSegments = a1.SubtitleSegments,
+                SubtitleByInput = a1.SubtitleByInput,
+                Icon = a1.Icon,
+                Duration = a1.Duration,
+                Color = a1.Color,
+            })
+
+            if a1.SustainedTipName then
+                u45.gameplayTips.TrackServerTip(a1.SustainedTipName, v1)
+            end
+
+            if a1.SuppressInPractice then
+                if u1002 then
+                    u1002.Close()
+                end
+
+                u1002 = v1
+            end
+
+            return
+        end
+
+        if not u45.practiceSession.IsActive() and not u45.practiceSession.IsInWing() then
+            if a1.Confirm then
+                u45.confirmPopup.Show({Title = a1.Title, Body = a1.Subtitle})
+                return
+            end
+
+            v1 = u45.notifications.Information({
+                Title = a1.Title,
+                AllowDuringTutorial = a1.AllowDuringTutorial,
+                Subtitle = a1.Subtitle,
+                SubtitleSegments = a1.SubtitleSegments,
+                SubtitleByInput = a1.SubtitleByInput,
+                Icon = a1.Icon,
+                Duration = a1.Duration,
+                Color = a1.Color,
+            })
+
+            if a1.SustainedTipName then
+                u45.gameplayTips.TrackServerTip(a1.SustainedTipName, v1)
+            end
+
+            if a1.SuppressInPractice then
+                if u1002 then
+                    u1002.Close()
+                end
+
+                u1002 = v1
+            end
+        end
+    end)
+end
+
+local Ball = u45.remotes.GetGroup("Ball")
+local State = Ball.State
+local v4 = u45.remotes.Get("Match", "Action")
+
+buildBoundaryWorld((workspace:WaitForChild("Map")):WaitForChild("Boundaries"))
+
+local function getMatchBoundaryWorld() -- Line: 1410; upvalues: u45 (val)
+    return u45.fieldBoundaryWorld.GetBoundaryWorld()
+end
+
+local u1141 = {}
+
+local function getBallWorldKind(a1) -- Line: 1417; upvalues: u1015 (val), u45 (val)
+    local v1 = u1015[a1]
+
+    if not v1 then
+        u1015[a1] = if not u45.ballIds.IsPracticeBallId(a1) then
+            if not u45.ballIds.IsTutorialBallId(a1) then "Match" else "Tutorial"
+        else
+            "Practice"
+    end
+
+    return v1
+end
+
+local function getBoundaryWorld(a1, a2)
+    -- Line: 1428
+    -- upvalues: u1015 (val), u45 (val), withActiveBarricades (val), u1141 (val)
+    local v1 = u1015[a1]
+
+    if not v1 then
+        u1015[a1] = if not u45.ballIds.IsPracticeBallId(a1) then
+            if not u45.ballIds.IsTutorialBallId(a1) then "Match" else "Tutorial"
+        else
+            "Practice"
+    end
+
+    if v1 == "Practice" then
+        return (withActiveBarricades(u45.practiceBoundaryWorld.GetIfReady() or u45.fieldBoundaryWorld.GetBoundaryWorld()))
+    end
+
+    if v1 == "Tutorial" then
+        return (withActiveBarricades(u45.tutorialSession.GetBoundaryWorld() or u45.physics.EmptyBoundaryWorld))
+    end
+
+    v1 = u45.fieldBoundaryWorld.GetBoundaryWorld()
+
+    if a2 and not u45.matchSettings.AreOwnGoalsEnabled() then
+        local v2 = u1141[a2]
+
+        if v2 and v2.Base == v1 then
+            return (withActiveBarricades(v2.World))
+        end
+
+        local Data = workspace.Map:FindFirstChild("Data")
+        local v3 = Data and Data:FindFirstChild(a2)
+        local Goal = v3 and v3:FindFirstChild("Goal")
+
+        if not Goal then
+            return (withActiveBarricades(v1))
+        end
+
+        v2 = {
+            Base = v1,
+            World = u45.physics.WithAdditionalBoundaryParts(
+                v1,
+                {Goal}
+            ),
+        }
+        u1141[a2] = v2
+
+        return (withActiveBarricades(v2.World))
+    end
+
+    return (withActiveBarricades(v1))
+end
+
+BallRadius = u45.physics.BallRadius
+local v5 = ControllerToken.Commit(
+    BallControllerToken,
+    function()
+        -- Line: 525
+        -- upvalues: cancelLocalActions (val), u45 (val), ContextActionService (val)
+        -- upvalues: disconnectGameplayConnections (val), u995 (ref), RunService (val)
+        cancelLocalActions(true)
+        u45.goalkeeperRole.Shutdown()
+        u45.pass.Destroy()
+        u45.shoot.Destroy()
+        u45.callForPass.Destroy()
+        u45.dodge.Destroy()
+        u45.slideTackleInput.Destroy()
+        u45.kickoffFreeze.Destroy()
+        u45.freeCamera.Destroy()
+        u45.tackleEffects.Destroy()
+        u45.bodyTilt.Stop()
+        u45.ballVfx.Destroy()
+        u45.ballRenderer.Destroy()
+        u45.ballCarrierIndicator.Destroy()
+        u45.volleyLockOnIndicator.Destroy()
+        u45.landingPreview.Destroy()
+        u45.goalCrossingPreview.Destroy(script)
+        u45.chargePathPreview.Destroy()
+        u45.goalReplay.Destroy()
+        u45.replayRecorder.Destroy()
+        u45.scorerCam.Destroy()
+        u45.matchCeremony.Destroy()
+        u45.accolades.Hide()
+        u45.movement.UnlockMovement("ControllerNavigation")
+        ContextActionService:UnbindAction("RainbowFlick")
+        disconnectGameplayConnections()
+
+        if u995 then
+            RunService:UnbindFromRenderStep("GameplayRender")
+            RunService:UnbindFromRenderStep("GameplayBallRender")
+            RunService:UnbindFromRenderStep("GameplayBallOverlay")
+
+            u995 = false
+        end
+    end
+)
+
+if not v5() then
+    disconnectGameplayConnections()
+    return
+end
+
+u985 = v5
+
+for i, j in u45.itemWorld.GetContainer():GetDescendants() do
+    if j:IsA("BasePart") and isBarricadeDescendant(j) then
+        v3 = u45.destructionSettings.BoundaryActiveUntilAttributeName
+        v2 = j:GetAttributeChangedSignal(v3)
+        u1036[j] = (v2:Connect(invalidateBarricadeWorlds))
+    end
+end
+
+u45.reticleUI.Init(LocalPlayer)
+u45.holdUI.Start(LocalPlayer)
+u45.goalCrossingPreview.Start(script)
+
+u45.kickoffFreeze.Init({
+    CancelActions = cancelLocalActions,
+    SetKickReticleHidden = u45.reticleUI.SetKickReticleHidden,
+})
+
+u45.matchLeave.Init(v4, cancelLocalActions)
+
+u45.playMenu.Init(
+    v4,
+    {
+        JoinRejected = u45.music.RestoreLobbyAfterRejectedJoin,
+        JoinRequested = u45.music.FadeOutForJoin,
+    }
+)
+
+table.insert(
+    u984,
+    (v4.OnClientEvent:Connect(function(a1) -- Line: 1514; upvalues: u45 (val)
+        if a1 == "JoinRejected" then
+            u45.playMenu.HandleJoinRejected()
+        end
+    end))
+)
+
+u45.practiceSession.Init({
+    OnChanged = function() -- Line: 1521; upvalues: applySharedGameplayPresentation (val), u45 (val)
+        applySharedGameplayPresentation()
+
+        local v1 = u45.practiceSession.IsActive() or u45.practiceSession.IsInWing()
+        u45.playMenu.SetPracticeWingHidden(v1)
+        u45.practiceItemPicker.SetAvailable((u45.practiceSession.IsActive() or u45.practiceSession.IsInWing()) and u45.matchSettings.AreItemsEnabled())
+        u45.starterRolls.SetPracticeWingActive(v1)
+        u45.dailyRewards.SetPracticeWingActive(v1)
+    end,
+})
+
+task.spawn(u45.practiceBoundaryWorld.RegisterElevatedGroundZones)
+u45.barricadeFragments.Start()
+workspace.Map:WaitForChild("Data")
+
+u45.ballRenderer.Init({
+    GetSpawnPosition = function() -- Line: 1541; upvalues: u45 (val), BallRadius (ref)
+        return u45.fieldMarkers.GetBallSpawnPosition(BallRadius)
+    end,
+    GetBoundaryWorld = getBoundaryWorld,
+    GetPlayerFromUserId = u45.actors.GetByUserId,
+    LocalUserId = LocalPlayer.UserId,
+    OnBoundaryHits = function(a1, a2, a3) -- Line: 1549; upvalues: u45 (val)
+        local v1
+
+        if not a3 then
+            u45.ballVfx.PlayBoundaryBounces(a1)
+            u45.barricadeImpact.Play(a1)
+            u45.gameplaySounds.PlayBallBounces(a2, a1)
+        else
+            u45.ballVfx.PlayBounceBursts(a1)
+            u45.gameplaySounds.PlayBallBounces(a2, a1)
+            u45.gameplaySounds.PlayBarricadeHits(a1, true)
+        end
+
+        local v2 = 0
+        local v3 = nil
+        local v4 = nil
+        local v5 = nil
+
+        for i, j in a1, v4, v5 do
+            v1 = math.abs((j.Velocity:Dot(j.Normal)))
+
+            if v2 < v1 then
+                v2 = v1
+                v3 = j.Position or j.Part.Position
+            end
+        end
+
+        if v3 then
+            u45.screenShakeEffects.PlayBallImpact(
+                v2,
+                {Position = v3}
+            )
+        end
+    end,
+    OnMatchBallChanged = function(a1)
+        -- Line: 1574
+        -- upvalues: u45 (val), applyTutorialBallUI (val), u1014 (val), u982 (ref), setOwner (val)
+        u45.ballVfx.SetBall(a1)
+        applyTutorialBallUI()
+
+        local v1 = u1014[u45.ballRenderer.GetMatchBallId()]
+        local OwnerUserId = if not v1 then
+            nil
+        else
+            if v1.Kind ~= "Owned" then nil else v1.OwnerUserId
+
+        if OwnerUserId ~= u982 then
+            setOwner(OwnerUserId, u45.pass.ShouldPreserveVolleyForOwnership(OwnerUserId))
+        end
+    end,
+})
+
+u45.ballVfx.Init({
+    Ball = u45.ballRenderer.GetBall(),
+    BallRadius = BallRadius,
+    GetMovementState = u45.ballRenderer.GetMovementState,
+    GetIsCharging = function() -- Line: 1599; upvalues: u982 (ref), LocalPlayer (val), u45 (val)
+        if u982 == LocalPlayer.UserId then
+            return u45.pass.IsCharging() or u45.shoot.IsCharging()
+        end
+
+        return u45.tackleEffects.IsKickChargePresented(u982)
+            or u45.actionChargeState.IsCharging(u982 and u45.actors.GetByUserId(u982) or nil)
+    end,
+    LocalUserId = LocalPlayer.UserId,
+})
+
+u45.ballCarrierIndicator.Init({
+    GetBallPosition = u45.ballRenderer.GetPosition,
+    GetPlayerFromUserId = u45.actors.GetByUserId,
+    GetTutorialTeamName = u45.tutorialSession.GetTeamNameForUserId,
+    OnUpdated = u45.callForPass.UpdateGuides,
+})
+
+u45.volleyLockOnIndicator.Init({
+    LocalPlayer = LocalPlayer,
+    IsItemEquipped = u45.itemUseState.AreBallControlsBlocked,
+    IsVolleyChosen = function() -- Line: 1620; upvalues: u45 (val), u1009 (ref)
+        return u45.pass.IsVolleyCharging() or u45.shoot.IsVolleyCharging() or u1009
+    end,
+})
+
+u45.chargePathPreview.Init({
+    BallRadius = BallRadius,
+    GetChargeBoundaryWorld = function(a1, a2) -- Line: 1628; upvalues: getBoundaryWorld (val), u45 (val)
+        return (getBoundaryWorld(a2 or u45.ballRenderer.GetMatchBallId(), a1))
+    end,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+})
+
+u45.itemUseState.SetGetBallPosition(u45.ballRenderer.GetTargetPosition)
+u45.itemUseState.SetGetBallVelocity(u45.ballRenderer.GetTargetVelocity)
+
+u45.itemUseState.SetHasBall(function() -- Line: 1635; upvalues: u982 (ref), LocalPlayer (val)
+    return u982 == LocalPlayer.UserId
+end)
+
+u45.crowd.SetGetBallPosition(u45.ballRenderer.GetMainMatchPosition)
+u45.cameraOffsetController.Start()
+
+u45.replayRecorder.Init({
+    GetChargeFill = function(a1) -- Line: 1642; upvalues: LocalPlayer (val), u45 (val)
+        if a1 == LocalPlayer.UserId then
+            return u45.chargeUI.GetLocalFill()
+        end
+
+        return u45.tackleEffects.GetObservedChargeFill(a1)
+    end,
+})
+
+u45.goalReplay.Init({
+    CancelActions = cancelLocalActions,
+    GetLiveBallOwnerUserId = function() -- Line: 1652; upvalues: u997 (ref), u1094 (ref), u982 (ref)
+        if u997 or u1094 then
+            return u982
+        end
+
+        return nil
+    end,
+})
+
+u45.scorerCam.Init()
+u45.matchCeremony.Init()
+require(game.ReplicatedStorage.Client.Gameplay.Player.CameraGamepadZoomLevels)
+
+v5 = {
+    ActionUpdateRemote = Ball.ActionUpdate,
+    CallForPassRemote = Ball.CallForPass,
+    KickRemote = Ball.Kick,
+    RainbowFlickRemote = Ball.RainbowFlick,
+    TackleRemote = Ball.Tackle,
+}
+u45.actionRemoteProtocol.Init(v5)
+u45.turnControl.Init({LocalPlayer = LocalPlayer})
+u45.analogSpeed.Init({LocalPlayer = LocalPlayer})
+u45.violenceDash.Init({LocalPlayer = LocalPlayer, Remote = Ball.ViolenceDash})
+u45.aim.Init({LocalPlayer = LocalPlayer})
+
+u45.pass.Init({
+    LocalPlayer = LocalPlayer,
+    BallRadius = BallRadius,
+    IsItemEquipped = u45.itemUseState.AreBallControlsBlocked,
+    IsShootCharging = u45.shoot.IsCharging,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+    IsDiveControl = u45.goalkeeperRole.IsDiveControl,
+    PredictKick = predictBallKick,
+})
+
+u45.shoot.Init({
+    LocalPlayer = LocalPlayer,
+    BallRadius = BallRadius,
+    ForcedClearAimRemote = Ball.ForcedGoalkeeperClearAim,
+    ForcedClearReleaseRemote = Ball.ForcedGoalkeeperClearRelease,
+    IsItemEquipped = u45.itemUseState.AreBallControlsBlocked,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+    PredictKick = predictBallKick,
+})
+
+u45.tackleEffects.Init({
+    ActionPresentationUpdateRemote = Ball.ActionPresentationUpdate,
+    LocalPlayer = LocalPlayer,
+    TackleEffectRemote = Ball.TackleEffect,
+    GetPlayerFromUserId = u45.actors.GetByUserId,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+    OnLocalDodgeEnded = u45.dodge.EndDribble,
+    OnDodgeSucceeded = u45.crowd.PlayDribbleDodge,
+    OnLocalKickReleased = u45.ballRenderer.ResolveVolleyRelease,
+    OnLocalKickChargeCanceled = function(a1) -- Line: 1709; upvalues: u45 (val)
+        u45.ballRenderer.ResolveVolleyRelease(a1)
+
+        if u45.shoot.IsForcedClearCharging() then
+            if a1 == nil then
+                u45.shoot.CancelCharge()
+            end
+
+            return
+        end
+
+        if not u45.actionRemoteProtocol.IsCurrentSession({SessionId = a1}) then
+            return
+        end
+
+        u45.pass.CancelCharge()
+        u45.shoot.CancelCharge()
+    end,
+    OnLocalJetpackFinished = function(a1, a2) -- Line: 1728; upvalues: u45 (val), LocalPlayer (val)
+        u45.itemUseState.HandleJetpackMotionFinished(a1)
+
+        if a2 then
+            u45.itemAnimationController.CancelActivateAction({
+                ActionId = a1,
+                ItemId = u45.itemIds.Jetpack,
+                UserId = LocalPlayer.UserId,
+            })
+        end
+    end,
+    OnLocalRainbowFlickCanceled = function()
+        -- Line: 240
+        -- upvalues: u1008 (ref), u1009 (ref), u45 (val), u1010 (ref), u1011 (ref), LocalPlayer (val)
+        if not u1008 then
+            return
+        end
+
+        if u1009 then
+            u45.volleyOpportunity.ClearPredictedLock()
+        end
+
+        u1008 = false
+        u1009 = false
+        u1010 = false
+        u1011 = nil
+
+        u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+        u45.tackleEffects.CancelLocalRainbowFlick()
+    end,
+})
+
+u45.slideTackleInput.Init({
+    LocalPlayer = LocalPlayer,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+    IsKickCharging = function() -- Line: 1743; upvalues: u45 (val)
+        return u45.pass.IsCharging() or u45.shoot.IsCharging()
+    end,
+})
+
+u45.goalkeeperRole.Init({
+    LocalPlayer = LocalPlayer,
+    CancelStrike = function() -- Line: 1749; upvalues: u45 (val)
+        u45.pass.Cleanup()
+        u45.shoot.Cleanup()
+    end,
+    StartForcedClear = u45.shoot.StartForcedClear,
+    IsForcedClearCharging = u45.shoot.IsForcedClearCharging,
+    GetHasBall = function() -- Line: 1755; upvalues: u982 (ref), LocalPlayer (val)
+        return u982 == LocalPlayer.UserId
+    end,
+    IsItemEquipped = u45.itemUseState.AreBallControlsBlocked,
+    IsZoomItemEquipped = u45.itemUseState.UsesZoom,
+    OnChanged = function()
+        -- Line: 934
+        -- upvalues: updateGoalkeeperControlAvailability (val), updateBallCarrierJumpState (val), u982 (ref)
+        -- upvalues: LocalPlayer (val), u45 (val)
+        updateGoalkeeperControlAvailability()
+        updateBallCarrierJumpState(u982 == LocalPlayer.UserId)
+        u45.goalCrossingPreview.RefreshLive()
+    end,
+})
+
+u45.dodge.Init({
+    LocalPlayer = LocalPlayer,
+    CancelStrike = function()
+        -- Line: 1766
+        -- upvalues: u45 (val), u1008 (ref), u1009 (ref), u1010 (ref), u1011 (ref), LocalPlayer (val)
+        u45.pass.CancelCharge()
+        u45.shoot.CancelCharge()
+
+        if not u1008 then
+            return
+        end
+
+        if u1009 then
+            u45.volleyOpportunity.ClearPredictedLock()
+        end
+
+        u1008 = false
+        u1009 = false
+        u1010 = false
+        u1011 = nil
+
+        u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+        u45.tackleEffects.CancelLocalRainbowFlick()
+    end,
+    IsDribbleOverridden = function() -- Line: 1771; upvalues: u45 (val), LocalPlayer (val)
+        return u45.itemUseState.AreBallControlsBlocked()
+            or u45.actionLocks.HasNonKickItemBlock(LocalPlayer)
+    end,
+})
+
+u45.callForPass.Init({
+    LocalPlayer = LocalPlayer,
+    CallForPassEffectRemote = Ball.CallForPassEffect,
+    GetPlayerFromUserId = u45.actors.GetByUserId,
+    GetGroundPositionByUserId = u45.ballCarrierIndicator.GetRingPosition,
+})
+
+u45.characterAnimations.Start({
+    IsItemLandingBlocked = u45.itemAnimationController.IsProceduralLandingBlocked,
+    IsLocalSlideTackling = u45.slideTackleInput.IsSlideTackling,
+    IsLocalDribbling = u45.dodge.IsDribbling,
+    IsLocalSprinting = u45.sprint.IsSprinting,
+    IsLocomotionSuppressed = function(a1) -- Line: 1787; upvalues: u45 (val)
+        return u45.emoteController.IsCharacterEmoting(a1)
+            or u45.goKartVisuals.IsCharacterSeated(a1)
+    end,
+})
+
+u45.bodyTilt.Start({
+    GetBallPosition = u45.ballRenderer.GetPosition,
+    IsBallFacingBlocked = function(a1, a2, a3, a4) -- Line: 1793; upvalues: u45 (val)
+        if not u45.emoteController.IsCharacterEmoting(a1)
+            and not u45.goKartVisuals.IsCharacterSeated(a1) then
+            if u45.matchCeremony.IsActive() then
+                return true
+            end
+
+            if a3 then
+                return u45.turnControl.HasAutoRotateLock()
+            end
+
+            return u45.kickoffFreeze.IsFrozen()
+                or a4 or u45.itemAnimationController.IsCameraFacingEquipped(a2, a1)
+        end
+
+        return true
+    end,
+    GetLocalPitchTiltScale = u45.cameraOffsetController.GetGunAimPresentationScale,
+})
+
+u45.cameraBallSnap.Start({
+    GetBallPosition = u45.ballRenderer.GetPosition,
+    IsSuppressed = function() -- Line: 1822; upvalues: u45 (val)
+        return u45.shoot.IsCharging()
+            or u45.pass.IsCharging() or u45.itemZoom.IsZoomed()
+    end,
+    IsHoldingBall = function() -- Line: 1825; upvalues: u982 (ref), LocalPlayer (val)
+        return u982 == LocalPlayer.UserId
+    end,
+})
+
+u45.sprint.SetUnlimitedStamina("OutsideGameplay", true)
+
+u45.sprint.Start({
+    IsLocalActionCharging = function() -- Line: 1832; upvalues: u45 (val)
+        return u45.pass.IsCharging() or u45.shoot.IsCharging()
+    end,
+    IsBallCarrierSpeedPenaltyIgnored = function() -- Line: 1835; upvalues: u1008 (ref)
+        return u1008
+    end,
+    IsLocalGrappling = u45.grapplePull.IsLocalActive,
+    IsLocalEmoting = u45.emoteController.IsLocalEmoting,
+})
+
+u45.freeCamera.Init({CancelActions = cancelLocalActions})
+
+table.insert(
+    u984,
+    (LocalPlayer.CharacterRemoving:Connect(function()
+        -- Line: 1848
+        -- upvalues: u1009 (ref), u45 (val), u1008 (ref), u1010 (ref), u1011 (ref), LocalPlayer (val)
+        if u1009 then
+            u45.volleyOpportunity.ClearPredictedLock()
+        end
+
+        u1008 = false
+        u1009 = false
+        u1010 = false
+        u1011 = nil
+
+        u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+    end))
+)
+
+u45.scoreboardUI.Start()
+u45.topbarUI.Start()
+u45.pointsUI.Start()
+u45.rewardsEarnedUI.Start()
+u45.bubbleChat.Start()
+u45.controlsUI.SetLeftVisible(false)
+u45.sprint.SetHudVisible(false)
+u45.controls.SetAvailabilityBlocked("RainbowFlick", "NotOwner", true)
+u45.shoot.UpdateControlState()
+u45.callForPass.UpdateControlState()
+u45.dodge.UpdateControlState()
+u45.slideTackleInput.UpdateControlState()
+u45.controls.SetAvailabilityBlocked("RainbowFlick", "ActionLocked", u45.actionLocks.HasKickBlock(LocalPlayer))
+u45.controls.SetAvailabilityBlocked("RainbowFlick", "Ragdolled", isLocalRagdolled())
+u45.controls.SetAvailabilityBlocked("RainbowFlick", "Stamina", false)
+u45.controls.SetAvailabilityBlocked("RainbowFlick", "WindingUp", false)
+u45.controls.SetCooldown("RainbowFlick", false, 0)
+
+local v6 = u45.controls.SetGameplayAvailabilityBlocked
+local v7 = LocalPlayer.Character
+
+if v7 ~= u1589 or not u1596 or u1596.Parent == nil then
+    u1589 = v7
+    u1596 = v7 and v7:FindFirstChild("HumanoidRootPart")
+end
+
+v6("CharacterMissing", not (u1596 ~= nil))
+u45.controls.SetGameplayAvailabilityBlocked("Initializing", false)
+u45.tutorialInterface.Init({Session = u45.tutorialSession})
+
+u45.tutorialSession.Init({
+    OnChanged = function() -- Line: 1875; upvalues: applySharedGameplayPresentation (val), applyTutorialBallUI (val), u45 (val)
+        applySharedGameplayPresentation()
+        applyTutorialBallUI()
+        u45.playMenu.SetTutorialHidden(u45.tutorialSession.IsActive())
+        u45.rollOverlay.SetTutorialActive(u45.tutorialSession.IsActive())
+        u45.starterRolls.SetTutorialActive(u45.tutorialSession.IsActive())
+        u45.shopCoinReminder.SetTutorialActive(u45.tutorialSession.IsActive())
+        u45.rewardedAds.SetTutorialActive(u45.tutorialSession.IsActive())
+        u45.dailyRewards.SetTutorialActive(u45.tutorialSession.IsActive())
+        u45.rollOverlay.SetTutorialRollsAllowed(u45.tutorialSession.IsArenaRollsStage())
+        u45.starterRolls.SetTutorialRollsAllowed(u45.tutorialSession.IsArenaRollsStage())
+        u45.starterRolls.SetTutorialPlayReady(u45.tutorialSession.IsPlayReady())
+        u45.tutorialInterface.Update()
+    end,
+})
+
+applySharedGameplayPresentation()
+applyTutorialBallUI()
+u45.playMenu.SetTutorialHidden(u45.tutorialSession.IsActive())
+u45.rollOverlay.SetTutorialActive(u45.tutorialSession.IsActive())
+u45.starterRolls.SetTutorialActive(u45.tutorialSession.IsActive())
+u45.shopCoinReminder.SetTutorialActive(u45.tutorialSession.IsActive())
+u45.rewardedAds.SetTutorialActive(u45.tutorialSession.IsActive())
+u45.dailyRewards.SetTutorialActive(u45.tutorialSession.IsActive())
+u45.rollOverlay.SetTutorialRollsAllowed(u45.tutorialSession.IsArenaRollsStage())
+u45.starterRolls.SetTutorialRollsAllowed(u45.tutorialSession.IsArenaRollsStage())
+u45.starterRolls.SetTutorialPlayReady(u45.tutorialSession.IsPlayReady())
+u45.tutorialInterface.Update()
+
+local function beginRainbowFlick(a1)
+    -- Line: 1907
+    -- upvalues: u45 (val), u982 (ref), LocalPlayer (val), u1021 (val), u1022 (ref), u1012 (ref), u1008 (ref)
+    -- upvalues: u1009 (ref), u1010 (ref), u1011 (ref), predictRainbowFlickDetach (val)
+    local v1
+
+    if u45.goalkeeperRole.IsGoalkeeper() then
+        return Enum.ContextActionResult.Pass
+    end
+
+    if not (u982 == LocalPlayer.UserId) and a1 and u45.controls.IsInput("Jump", a1) then
+        return Enum.ContextActionResult.Pass
+    end
+
+    local v2 = not v1
+
+    if v2 then
+        v2 = false
+
+        if u982 ~= LocalPlayer.UserId then
+            v2 = not u45.pass.IsCharging()
+
+            if v2 then
+                v2 = not u45.shoot.IsCharging()
+
+                if v2 then
+                    v2 = false
+
+                    if (math.max(0, u1021 - ((os.clock()) - u1022))) <= 0 then
+                        v2 = u45.pass.IsVolleyAvailable()
+                    end
+                end
+            end
+        end
+    end
+
+    if not v1 and not v2 then
+        if a1 and a1.UserInputState == Enum.UserInputState.Begin then
+            u1012 = a1
+        end
+
+        return Enum.ContextActionResult.Pass
+    end
+
+    if u45.tutorialSession.IsGameplayInputBlocked(u45.controls.CreateInput("RainbowFlick")) then
+        return Enum.ContextActionResult.Sink
+    end
+
+    if not u45.ragdoll.IsActorRagdolled(LocalPlayer)
+        and not u45.kickoffFreeze.IsFrozen()
+        and not u45.goalReplay.IsActive() then
+        if not u1008
+            and not u45.pass.IsCharging()
+            and not u45.shoot.IsCharging()
+            and not u45.itemUseState.AreBallControlsBlocked()
+            and not u45.actionLocks.HasKickBlock(LocalPlayer) then
+            if (math.max(0, u1021 - ((os.clock()) - u1022))) > 0 then
+                return Enum.ContextActionResult.Sink
+            end
+
+            u45.controls.SetActive("RainbowFlick", true)
+            u45.dodge.EndDribbleForStrike()
+            u45.aim.Clear()
+
+            u1008 = true
+            u1022 = os.clock()
+            local v3 = u45.characterMotionSmoothing.GetSmoothedServerTime()
+            local v4 = math.max(0, u1021 - ((os.clock()) - u1022))
+
+            u45.controls.SetCooldown("RainbowFlick", v4 > 0, v4, u1021)
+
+            if not v2 then
+                u1011 = u45.actionRemoteProtocol.Send(
+                    u45.actionCommands.RainbowFlick({ShotTime = v3})
+                )
+            else
+                u1009 = true
+                u1010 = false
+                v4 = u45.volleyOpportunity.GetClaim(LocalPlayer.Character)
+
+                u45.volleyOpportunity.PredictLock(LocalPlayer.UserId, v3 + u45.rainbowFlick.Constants.BallDetachSeconds, u45.actionCommands.VolleyTargetKinds.RainbowFlick)
+
+                local v5 = u45.actionCommands.RainbowFlick({Mode = u45.actionCommands.Modes.Volley, ShotTime = v3})
+                v5.VolleyOpportunity = v4
+
+                u45.actionRemoteProtocol.Start(v5)
+                u45.actionRemoteProtocol.Release(v5)
+
+                u1011 = v5.SessionId
+            end
+
+            u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, v3 + u45.rainbowFlick.Constants.BallDetachSeconds + u45.rainbowFlick.Constants.DetachCommandGraceSeconds)
+            u45.tackleEffects.PlayLocalRainbowFlick()
+            task.delay(u45.rainbowFlick.Constants.BallDetachSeconds, predictRainbowFlickDetach, u1022, v3)
+            u45.controls.SetActive("RainbowFlick", false)
+
+            return Enum.ContextActionResult.Sink
+        end
+
+        return Enum.ContextActionResult.Sink
+    end
+
+    return Enum.ContextActionResult.Sink
+end
+
+local function handleRainbowFlickAction(a1, a2, a3) -- Line: 2017; upvalues: u45 (val), beginRainbowFlick (val)
+    if a1 == "RainbowFlick"
+        and a2 == Enum.UserInputState.Begin
+        and not u45.inputUtility.ShouldIgnoreKeybind(false) then
+        if u45.controls.IsCurveInput(a3) then
+            return Enum.ContextActionResult.Pass
+        end
+
+        return (beginRainbowFlick(a3))
+    end
+
+    return Enum.ContextActionResult.Pass
+end
+
+ContextActionService:UnbindAction("RainbowFlick")
+ContextActionService:BindAction("RainbowFlick", handleRainbowFlickAction, false, (table.unpack((u45.controls.GetActionBindInputs("RainbowFlick")))))
+
+table.insert(
+    u984,
+    (u45.controls.OnBindingsChanged(function()
+        -- Line: 2035
+        -- upvalues: ContextActionService (val), handleRainbowFlickAction (val), u45 (val)
+        ContextActionService:UnbindAction("RainbowFlick")
+        ContextActionService:BindAction("RainbowFlick", handleRainbowFlickAction, false, (table.unpack((u45.controls.GetActionBindInputs("RainbowFlick")))))
+    end))
+)
+
+for k, n in u45.actionRemoteProtocol.BindClient(
+    v5,
+    {
+        ExecuteRejected = function(a1, a2, a3)
+            -- Line: 2053
+            -- upvalues: u45 (val), State (val), u1008 (ref), u1011 (ref), u1009 (ref), u1010 (ref), LocalPlayer (val)
+            -- upvalues: u1022 (ref), u1021 (val)
+            if a1.Kind ~= u45.actionCommands.Kinds.CallForPass then
+                if a1.Kind ~= u45.actionCommands.Kinds.Tackle then
+                    if a1.Kind == u45.actionCommands.Kinds.RainbowFlick then
+                        if u1008 then
+                            if a1.ActionId == u1011 then
+                                if u1009 then
+                                    u45.volleyOpportunity.ClearPredictedLock()
+                                end
+
+                                u1008 = false
+                                u1009 = false
+                                u1010 = false
+                                u1011 = nil
+
+                                u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+
+                                u1022 = u45.serverCooldownGrace.GetReconciledStartClock(a2, a3, u1021)
+                                local v1 = math.max(0, u1021 - ((os.clock()) - u1022))
+
+                                u45.controls.SetCooldown("RainbowFlick", v1 > 0, v1, u1021)
+                                State:FireServer()
+                            end
+                        end
+                    end
+                elseif a1.Mode ~= u45.actionCommands.Modes.SlideTackle then
+                    if a1.Mode ~= u45.actionCommands.Modes.Dodge then
+                        if a1.Mode == u45.actionCommands.Modes.GoalkeeperDive then
+                            u45.goalkeeperRole.HandleExecuteRejected(a1, a2, a3)
+                        end
+                    else
+                        u45.dodge.HandleExecuteRejected(a1, a2, a3)
+                    end
+                else
+                    u45.slideTackleInput.HandleExecuteRejected(a1, a2, a3)
+                end
+            elseif u45.callForPass.HandleExecuteRejected(a1, a2, a3) then
+                State:FireServer()
+            end
+        end,
+        VolleyRefused = function(a1) -- Line: 2086; upvalues: u985 (ref), u45 (val)
+            if u985() then
+                if u45.actionRemoteProtocol.IsCurrentSession(a1) then
+                    u45.volleyOpportunity.ClearPredictedLock()
+                    u45.pass.HandleVolleyRefused(a1)
+                    u45.shoot.HandleVolleyRefused(a1)
+                end
+            end
+        end,
+        StartRejected = function(a1, a2, a3)
+            -- Line: 2100
+            -- upvalues: u985 (ref), u45 (val), u1009 (ref), u1008 (ref), u1010 (ref), u1011 (ref), LocalPlayer (val)
+            -- upvalues: u1022 (ref), u1021 (val), State (val)
+            if u985() then
+                u45.pass.HandleStartRejected(a1)
+                u45.shoot.HandleStartRejected(a1, a2, a3)
+
+                if a1.Kind == u45.actionCommands.Kinds.RainbowFlick then
+                    if u45.actionCommands.IsRainbowFlickVolley(a1) then
+                        if u1009 then
+                            if u45.actionRemoteProtocol.IsCurrentSession(a1) then
+                                if u1009 then
+                                    u45.volleyOpportunity.ClearPredictedLock()
+                                end
+
+                                u1008 = false
+                                u1009 = false
+                                u1010 = false
+                                u1011 = nil
+
+                                u45.rainbowFlick.SetWindingUpUntil(LocalPlayer, nil)
+
+                                u1022 = u45.serverCooldownGrace.GetReconciledStartClock(a2, a3, u1021)
+                                local v1 = math.max(0, u1021 - ((os.clock()) - u1022))
+
+                                u45.controls.SetCooldown("RainbowFlick", v1 > 0, v1, u1021)
+                            end
+                        end
+                    end
+                end
+
+                State:FireServer()
+            end
+        end,
+    }
+) do
+    table.insert(u984, n)
+end
+
+local function receiveStampedState(a1, a2) -- Line: 2129; upvalues: u45 (val), receiveState (val)
+    local StartedAt = if a1.Kind ~= "Movement" then
+        a1.SentAt
+    else
+        if a1.IsSnapshot then
+            a1.SentAt
+        else
+            if a1.IsContinuousSync then a1.SentAt else a1.StartedAt
+
+    if a1.BallId == u45.ballIds.MainMatch then
+        u45.replayRecorder.RecordBallPayload(a1)
+    end
+
+    u45.replayEvents.PresentAt(StartedAt, receiveState, a1, a2)
+end
+
+table.insert(
+    u984,
+    (State.OnClientEvent:Connect(function(a1)
+        -- Line: 2141
+        -- upvalues: u985 (ref), acceptContinuousBallState (val), u1014 (val), receiveStampedState (val)
+        if not u985() then
+            return
+        end
+
+        if a1.IsContinuousSync and not acceptContinuousBallState(a1) then
+            return
+        end
+
+        debug.profilebegin("GameplayBallState")
+
+        local v1 = true
+
+        if not a1.IsContinuousSync and a1.Kind == "Movement" then
+            local v2 = u1014[a1.BallId]
+            v1 = if v2 then
+                if not a1.MovementSequence then
+                    if a1.FlightStartedAt ~= v2.FlightStartedAt then
+                        true
+                    else
+                        if not a1.UpdatedAt then
+                            true
+                        else
+                            if not v2.UpdatedAt then
+                                true
+                            else
+                                not (a1.UpdatedAt < v2.UpdatedAt)
+                else
+                    if not (a1.MovementSequence <= v2.MovementSequence) then
+                        if a1.FlightStartedAt ~= v2.FlightStartedAt then
+                            true
+                        else
+                            if not a1.UpdatedAt then
+                                true
+                            else
+                                if not v2.UpdatedAt then
+                                    true
+                                else
+                                    not (a1.UpdatedAt < v2.UpdatedAt)
+                    else
+                        false
+            else
+                true
+        end
+
+        if not a1.IsContinuousSync then
+            if a1.Kind ~= "Movement" or v1 then
+                u1014[a1.BallId] = {
+                    FlightStartedAt = a1.FlightStartedAt,
+                    Kind = a1.Kind,
+                    MovementSequence = a1.MovementSequence or 0,
+                    OwnerUserId = a1.OwnerUserId,
+                    UpdatedAt = a1.UpdatedAt,
+                }
+            end
+        end
+
+        receiveStampedState(a1, v1)
+        debug.profileend()
+    end))
+)
+
+table.insert(
+    u984,
+    (Ball.MovementUpdate.OnClientEvent:Connect(function(a1)
+        -- Line: 2164
+        -- upvalues: u985 (ref), acceptContinuousBallState (val), receiveStampedState (val)
+        if u985() and acceptContinuousBallState(a1) then
+            debug.profilebegin("GameplayBallWire")
+            receiveStampedState(a1)
+            debug.profileend()
+        end
+    end))
+)
+
+State:FireServer()
+
+table.insert(
+    u984,
+    (Ball.GoalAnnouncement.OnClientEvent:Connect(function(a1) -- Line: 2175; upvalues: u45 (val), u999 (ref)
+        local CrossingPosition = u45.ballRenderer.GetPositionById(a1.BallId)
+            or a1.CrossingPosition
+
+        if a1.BallId then
+            u45.ballRenderer.SetHidden(a1.BallId, true)
+            u45.landingPreview.Hide(a1.BallId)
+
+            if a1.BallId == u45.ballRenderer.GetMatchBallId() then
+                u45.ballCarrierIndicator.SetBallHidden(true)
+            end
+        end
+
+        if a1.EffectOnly
+            or u45.practiceSession.IsActive()
+            or u45.practiceSession.IsInWing() then
+            if a1.EffectOnly
+                and u45.tutorialSession.IsActive()
+                and a1.BallId == u45.ballRenderer.GetMatchBallId() then
+                u45.gameplaySounds.PlayMatchGoal(true, nil, a1.ScoredAt, a1.ScoringTeamName)
+            end
+        elseif not u45.tutorialSession.IsActive() then
+            debug.profilebegin("GoalBanner")
+            u45.matchUI.ShowGoal(a1.ScorerName, a1.AssisterName, a1.ScoringTeamName, a1.IsOwnGoal)
+            debug.profileend()
+            debug.profilebegin("GoalSounds")
+            u45.gameplaySounds.PlayMatchGoal(false, a1.IsOwnGoal, a1.ScoredAt, a1.ScoringTeamName)
+            debug.profileend()
+            debug.profilebegin("GoalReplayQueue")
+            u45.goalReplay.HandleGoal(a1)
+            debug.profileend()
+            u45.scorerCard.SetAnnouncedCard(a1.ScorerCard, a1.ScoringTeamName)
+
+            if a1.EndsMatch then
+                u45.gameplaySounds.PlayMatchEnd(u999 and u999.MatchStartId)
+            end
+        elseif a1.EffectOnly
+            and u45.tutorialSession.IsActive()
+            and a1.BallId == u45.ballRenderer.GetMatchBallId() then
+            u45.gameplaySounds.PlayMatchGoal(true, nil, a1.ScoredAt, a1.ScoringTeamName)
+        end
+
+        if CrossingPosition and a1.EffectName and a1.GoalPart then
+            u45.goalEffect.Play(a1.EffectName, CrossingPosition, a1.GoalPart)
+        end
+    end))
+)
+
+table.insert(u984, (Ball.Notification.OnClientEvent:Connect(receiveNotification)))
+
+table.insert(
+    u984,
+    (Ball.ForcedGoalkeeperClear.OnClientEvent:Connect(function(a1) -- Line: 2227; upvalues: u45 (val)
+        u45.goalkeeperRole.HandleForcedClear(a1)
+    end))
+)
+
+table.insert(
+    u984,
+    (u45.localActionCleanup.Requested.Event:Connect(function()
+        -- Line: 2233
+        -- upvalues: u985 (ref), cancelLocalActions (val)
+        if u985() then
+            cancelLocalActions()
+        end
+    end))
+)
+
+table.insert(
+    u984,
+    (u45.controllerNavigation.OnGameplayInputBlocked(function() -- Line: 2241; upvalues: u985 (ref), u45 (val)
+        if u985() then
+            u45.pass.Cleanup()
+            u45.sprint.Cleanup()
+        end
+    end))
+)
+
+table.insert(
+    u984,
+    (u45.controllerNavigation.OnActiveChanged(function(a1) -- Line: 2250; upvalues: u985 (ref), u45 (val)
+        if not u985() then
+            return
+        end
+
+        if a1 then
+            u45.movement.LockMovement("ControllerNavigation")
+            return
+        end
+
+        u45.movement.UnlockMovement("ControllerNavigation")
+    end))
+)
+
+table.insert(u984, (u45.remotes.Get("Match", "State").OnClientEvent:Connect(receiveMatchState)))
+v4:FireServer("RequestState")
+
+function v4(a1) -- Line: 2265; upvalues: u45 (val)
+    return not u45.pass.IsCharging() and u45.shoot.TryHeadbutt(a1)
+end
+
+local function handleInputBegan(a1, a2, a3)
+    -- Line: 2269
+    -- upvalues: u985 (ref), u45 (val), Backquote (val), setMouseForceUnlocked (val), u987 (val), u996 (ref), u994 (val)
+    if u985() and not u45.inputUtility.ShouldIgnoreKeybind(a2) then
+        u45.tutorialSession.NoteGameplayPress(a1)
+
+        if u45.tutorialSession.IsGameplayInputBlocked(a1) then
+            return
+        end
+
+        if u45.controls.IsInput("ReturnToLobby", a1)
+            and not u45.controls.IsBoundGameplayInput(a1) then
+            if not u45.inputUtility.IsRepeatPress(a1) then
+                u45.matchLeave.LeaveMatch(a1)
+            end
+
+            return
+        end
+
+        if a1.KeyCode == Backquote and not u45.controls.IsBoundGameplayInput(a1) then
+            if not u45.inputUtility.IsRepeatPress(a1) then
+                setMouseForceUnlocked(not u45.mouseController.IsUnlocked("Ctrl"))
+            end
+
+            return
+        end
+
+        if u987[a1.UserInputType] and u45.mouseController.IsUnlocked("Ctrl") then
+            u45.mouseController.SetUnlocked("Ctrl", false)
+
+            if u996 then
+                u996.Close()
+
+                u996 = nil
+            end
+
+            u994[a1.UserInputType] = true
+
+            return
+        end
+
+        if not u45.freeCamera.IsFlying() and not u45.goalReplay.IsActive() then
+            local v1
+
+            if u45.kickoffFreeze.IsFrozen() then
+                u45.itemUseState.HandleFocusInputBegan(a1, a2)
+                return
+            end
+
+            if u45.goalkeeperRole.IsForcedClearActive() then
+                return
+            end
+
+            if u45.dodge.IsDribbling() then
+                if not a3 or a3 == "Pass" then
+                    u45.shoot.HandleCurveInputBegan(a1, a2, a3 == "Pass")
+                end
+
+                if not u45.pass.HandleInputBegan(a1, a2) then
+                    u45.shoot.HandleInputBegan(a1, a2)
+                end
+
+                return
+            end
+
+            if u45.itemUseState.HandleInputBegan(a1, a2) then
+                return
+            end
+
+            if u45.itemUseState.AreBallControlsBlocked() then
+                u45.callForPass.HandleInputBegan(a1, a2)
+                return
+            end
+
+            if u45.controls.IsInput("Jump", a1)
+                and not u45.pass.IsCharging()
+                and u45.shoot.TryHeadbutt(a1) then
+                u45.movement.ConsumeJumpPress()
+                return
+            end
+
+            if u45.goalkeeperRole.HandleInputBegan(a1, a2)
+                or u45.dodge.HandleInputBegan(a1, a2) then
+                return
+            end
+
+            if a3 and a3 ~= "Pass" then
+                if u45.slideTackleInput.HandleInputBegan(a1, a2)
+                    or u45.callForPass.HandleInputBegan(a1, a2) then
+                    return
+                end
+
+                if not u45.shoot.IsCharging() and u45.pass.HandleInputBegan(a1, a2) then
+                    return
+                end
+
+                v1 = nil
+
+                if u45.pass.IsCharging() then
+                    if u45.controls.IsInput("Kick", a1) then
+                        v1 = u45.pass.GetKickConversion()
+                    end
+
+                    if not v1 then
+                        return
+                    end
+                end
+
+                if u45.shoot.HandleInputBegan(a1, a2, v1) then
+                    return
+                end
+
+                return
+            end
+
+            local HandleCurveInputBegan_2 = u45.shoot.HandleCurveInputBegan
+
+            if HandleCurveInputBegan_2(a1, a2, a3 == "Pass")
+                or u45.slideTackleInput.HandleInputBegan(a1, a2)
+                or u45.callForPass.HandleInputBegan(a1, a2) then
+                return
+            end
+
+            if not u45.shoot.IsCharging() and u45.pass.HandleInputBegan(a1, a2) then
+                return
+            end
+
+            v1 = nil
+
+            if u45.pass.IsCharging() then
+                if u45.controls.IsInput("Kick", a1) then
+                    v1 = u45.pass.GetKickConversion()
+                end
+
+                if not v1 then
+                    return
+                end
+            end
+
+            if u45.shoot.HandleInputBegan(a1, a2, v1) then end
+        end
+    end
+end
+
+local function handleInputEnded(a1) -- Line: 2403; upvalues: u985 (ref), u45 (val), u994 (val)
+    if not u985() then
+        return
+    end
+
+    u45.shoot.HandleCurveInputEnded(a1)
+
+    if u994[a1.UserInputType] then
+        u994[a1.UserInputType] = nil
+        return
+    end
+
+    if u45.goalkeeperRole.IsForcedClearActive()
+        or u45.itemUseState.HandleInputEnded(a1)
+        or u45.itemUseState.AreBallControlsBlocked()
+        or u45.dodge.HandleInputEnded(a1) then
+        return
+    end
+
+    if u45.shoot.IsCharging() and u45.shoot.HandleInputEnded(a1) then
+        return
+    end
+
+    if u45.pass.HandleInputEnded(a1) then
+        return
+    end
+
+    u45.shoot.HandleInputEnded(a1)
+end
+
+local u1919 = {
+    Activate = "Kick",
+    Dribble = "Dribble",
+    Jump = "Jump",
+    Kick = "Kick",
+    Lob = "Lob",
+    Pass = "Pass",
+    Request = "Request",
+    Tackle = "Tackle",
+}
+local u1920 = {}
+
+for m in u1919 do
+    u1920[m] = {}
+end
+
+local u1930 = false
+
+local function v8() -- Line: 2459; upvalues: u1919 (val), u1920 (val), u45 (val)
+    local v1
+    local v2 = nil
+    local v3 = nil
+
+    for i, j in u1919, v2, v3 do
+        v1 = u1920[i]
+        table.clear(v1)
+
+        for k, n in u45.controls.CreateInput(j) do
+            v1[k] = n
+        end
+    end
+end
+
+v8()
+table.insert(u984, (u45.controls.OnBindingsChanged(v8)))
+
+u45.mobile.Start({
+    BeginAction = function(a1)
+        -- Line: 2471
+        -- upvalues: u985 (ref), u45 (val), u1920 (val), u1930 (ref), beginRainbowFlick (val), handleInputBegan (val)
+        if not u985()
+            or u45.tutorialSession.IsMobileActionBlocked(a1)
+            or u45.goalReplay.IsActive() then
+            return
+        end
+
+        if a1 == "Jump" then
+            if not u45.kickoffFreeze.IsFrozen()
+                and not u45.itemUseState.AreBallControlsBlocked() then
+                local Jump = u1920.Jump
+
+                if not u45.pass.IsCharging() and u45.shoot.TryHeadbutt(Jump) then
+                    return
+                end
+            end
+
+            u45.movement.Jump()
+
+            return
+        end
+
+        if a1 == "Sprint" then
+            if u45.localKartDriving.IsRiding() then
+                u45.localKartDriving.SetTouchDriftHeld(true)
+                return
+            end
+
+            u45.sprint.ToggleSprintButton()
+
+            return
+        end
+
+        if u45.goalkeeperRole.IsForcedClearActive() then
+            return
+        end
+
+        if a1 == "Activate" then
+            u1930 = false
+
+            if u45.itemUseState.BeginActivationHold()
+                and not u45.itemUseState.UsesZoom()
+                and not u45.kickoffFreeze.IsFrozen()
+                and not u45.dodge.IsDribbling() then
+                u45.itemUseState.HandleInputBegan(u1920.Activate, false)
+
+                u1930 = true
+
+                return
+            end
+
+            return
+        end
+
+        if a1 == "Flick" then
+            beginRainbowFlick()
+            return
+        end
+
+        if a1 ~= "Dive" then
+            handleInputBegan(u1920[a1], false, a1)
+            return
+        end
+
+        if not u45.kickoffFreeze.IsFrozen()
+            and not u45.dodge.IsDribbling()
+            and not u45.itemUseState.AreBallControlsBlocked() then
+            u45.goalkeeperRole.Dive()
+        end
+    end,
+    CanRequest = u45.callForPass.CanCallForPass,
+    CanVolley = u45.pass.IsVolleyAvailable,
+    CanRainbowFlickVolley = canRainbowFlickVolley,
+    EndAction = function(a1, a2) -- Line: 2522; upvalues: u45 (val), u1930 (ref), u1920 (val), handleInputEnded (val)
+        if a1 == "Sprint" then
+            u45.localKartDriving.SetTouchDriftHeld(false)
+            return
+        end
+
+        if a1 == "Jump" then
+            u45.movement.ReleaseJump()
+            return
+        end
+
+        if a1 == "Activate" then
+            if not a2
+                and not u1930
+                and not u45.kickoffFreeze.IsFrozen()
+                and not u45.dodge.IsDribbling() then
+                u45.itemUseState.HandleInputBegan(u1920.Activate, false)
+            end
+
+            u1930 = false
+            u45.itemUseState.ReleaseActivationHold()
+
+            return
+        end
+
+        local v1 = u1920[a1]
+
+        if a1 == "Kick" then
+            u45.shoot.HandleInputEnded(v1)
+            return
+        end
+
+        if a1 ~= "Pass" and a1 ~= "Lob" then
+            if v1 then
+                handleInputEnded(v1)
+            end
+
+            return
+        end
+
+        u45.itemUseState.HandleInputEnded(v1)
+        u45.shoot.HandleCurveInputEnded(v1)
+        u45.pass.HandleInputEnded(v1)
+    end,
+    HasBall = function() -- Line: 2568; upvalues: u982 (ref), LocalPlayer (val)
+        return u982 == LocalPlayer.UserId
+    end,
+    IsGoalkeeper = u45.goalkeeperRole.IsGoalkeeper,
+    IsItemEquipped = u45.itemUseState.ShowsActivateControl,
+    AreBallControlsBlocked = u45.itemUseState.AreBallControlsBlocked,
+    IsSprintToggled = u45.sprint.IsSprintButtonToggled,
+    IsSprintUsable = u45.sprint.IsSprintButtonUsable,
+    IsKartRiding = u45.localKartDriving.IsRiding,
+    GetKickChargeProgress = function() -- Line: 2580; upvalues: u45 (val)
+        if u45.tutorialSession.IsActive() then
+            return (u45.shoot.GetFullChargeProgress())
+        end
+
+        return nil
+    end,
+    IsKickHoldTipShown = u45.tutorialSession.IsKickHoldTipShown,
+})
+
+table.insert(
+    u984,
+    (UserInputService.InputBegan:Connect(function(a1, a2)
+        -- Line: 2594
+        -- upvalues: u987 (val), u45 (val), handleInputBegan (val)
+        if u987[a1.UserInputType] and u45.pages.GetActive() ~= nil then
+            return
+        end
+
+        if u45.playerHover.HandleInputBegan(a1, a2) then
+            return
+        end
+
+        handleInputBegan(a1, a2)
+    end))
+)
+
+table.insert(u984, (UserInputService.InputEnded:Connect(handleInputEnded)))
+
+table.insert(
+    u984,
+    (RunService.Heartbeat:Connect(function(a1)
+        -- Line: 2608
+        -- upvalues: u985 (ref), u45 (val), handleInputBegan (val), u1012 (ref), beginRainbowFlick (val)
+        -- upvalues: LocalPlayer (val), u1589 (ref), u1596 (ref), u982 (ref), u1021 (val), u1022 (ref)
+        -- upvalues: isLocalRagdolled (val), u1008 (ref)
+        if not u985() then
+            return
+        end
+
+        debug.profilebegin("GameplayHeldPresses")
+
+        local v1 = u45.pass.TakeHeldPress()
+
+        if v1 then
+            handleInputBegan(v1, false)
+        end
+
+        v1 = u45.shoot.TakeHeldPress()
+
+        if v1 then
+            handleInputBegan(v1, false)
+        end
+
+        if u1012 then
+            v1 = u1012
+            u1012 = nil
+
+            if u45.inputUtility.IsHeld(v1) then
+                beginRainbowFlick(v1)
+            end
+        end
+
+        debug.profileend()
+        debug.profilebegin("GameplayChargeUpdate")
+
+        if not u45.shoot.IsCharging() or u45.pass.IsCharging() then
+            u45.pass.Update()
+        else
+            u45.shoot.Update()
+        end
+
+        debug.profileend()
+        debug.profilebegin("GameplayControlStates")
+
+        local SetGameplayAvailabilityBlocked = u45.controls.SetGameplayAvailabilityBlocked
+        local Character = LocalPlayer.Character
+
+        if Character ~= u1589 or not u1596 or u1596.Parent == nil then
+            u1589 = Character
+            u1596 = Character and Character:FindFirstChild("HumanoidRootPart")
+        end
+
+        SetGameplayAvailabilityBlocked("CharacterMissing", not (u1596 ~= nil))
+        u45.shoot.UpdateControlState()
+        u45.pass.UpdateControlState()
+        u45.callForPass.UpdateControlState()
+        u45.dodge.UpdateControlState()
+        u45.slideTackleInput.UpdateControlState()
+
+        if u45.goalkeeperRole.IsGoalkeeper() then
+            u45.goalkeeperRole.UpdateControlState()
+        end
+
+        local SetAvailabilityBlocked = u45.controls.SetAvailabilityBlocked
+        local v2 = false
+
+        if u982 ~= LocalPlayer.UserId then
+            local v3 = false
+
+            if u982 ~= LocalPlayer.UserId then
+                v3 = not u45.pass.IsCharging()
+
+                if v3 then
+                    v3 = not u45.shoot.IsCharging()
+
+                    if v3 then
+                        v3 = false
+
+                        if (math.max(0, u1021 - ((os.clock()) - u1022))) <= 0 then
+                            v3 = u45.pass.IsVolleyAvailable()
+                        end
+                    end
+                end
+            end
+
+            v2 = not v3
+        end
+
+        SetAvailabilityBlocked("RainbowFlick", "NotOwner", v2)
+        u45.controls.SetAvailabilityBlocked("RainbowFlick", "ActionLocked", u45.actionLocks.HasKickBlock(LocalPlayer))
+        u45.controls.SetAvailabilityBlocked("RainbowFlick", "Ragdolled", isLocalRagdolled())
+        u45.controls.SetAvailabilityBlocked("RainbowFlick", "WindingUp", u1008)
+
+        local v4 = math.max(0, u1021 - ((os.clock()) - u1022))
+        u45.controls.SetCooldown("RainbowFlick", v4 > 0, v4, u1021)
+        debug.profileend()
+        debug.profilebegin("GameplayMobileHud")
+        u45.mobile.Update()
+        debug.profileend()
+        debug.profilebegin("GameplayCrowd")
+        u45.crowd.Update(a1)
+        debug.profileend()
+    end))
+)
+
+u995 = true
+RunService:BindToRenderStep(
+    "GameplayRender",
+    u45.cameraRenderOrder.Gameplay,
+    function(a1) -- Line: 2672; upvalues: u985 (ref), u45 (val)
+        if not u985() then
+            return
+        end
+
+        debug.profilebegin("GameplayAim")
+        u45.goalkeeperRole.UpdateFacing()
+
+        if u45.pass.IsCharging() then
+            u45.pass.UpdateAim()
+        elseif u45.shoot.IsCharging() then
+            u45.shoot.UpdateAim()
+        elseif u45.aim.IsRecoveryPending() then
+            u45.aim.Update()
+        end
+
+        debug.profileend()
+        debug.profilebegin("GameplayTargetSelection")
+        u45.pass.UpdateTargetSelection()
+        u45.volleyLockOnIndicator.Update()
+        debug.profileend()
+        debug.profilebegin("GameplayItemPossession")
+
+        if not u45.pass.IsCharging() and not u45.shoot.IsCharging() then
+            u45.itemUseState.Update()
+
+            if not u45.itemUseState.AreBallControlsBlocked() then
+                u45.goalkeeperRole.UpdatePossession()
+            end
+        end
+
+        debug.profileend()
+        debug.profilebegin("GameplayFacing")
+        u45.turnControl.UpdateFacing()
+        debug.profileend()
+    end
+)
+
+RunService:BindToRenderStep(
+    "GameplayBallRender",
+    Enum.RenderPriority.Character.Value + 1,
+    function(a1) -- Line: 2706; upvalues: u985 (ref), u45 (val)
+        if not u985() then
+            return
+        end
+
+        debug.profilebegin("GameplayBallRenderer")
+        u45.ballRenderer.UpdateAll(a1)
+        debug.profileend()
+        debug.profilebegin("GameplayChargePaths")
+        u45.shoot.UpdateChargePath()
+        u45.pass.UpdateChargePath()
+        u45.tackleEffects.UpdateChargePaths()
+        u45.throwPathPreview.Render()
+        debug.profileend()
+        debug.profilebegin("GameplayBallVfx")
+        u45.ballVfx.Update()
+        debug.profileend()
+        debug.profilebegin("GameplayPreviews")
+        u45.landingPreview.Update(a1)
+        u45.goalCrossingPreview.Update(a1)
+        u45.chargePathPreview.UpdateLive()
+        debug.profileend()
+    end
+)
+
+RunService:BindToRenderStep(
+    "GameplayBallOverlay",
+    u45.cameraRenderOrder.PostCamera,
+    function(a1) -- Line: 2733; upvalues: u985 (ref), u45 (val)
+        if not u985() then
+            return
+        end
+
+        debug.profilebegin("GameplayBallOverlay")
+        u45.ballRenderer.UpdateOverlay(a1)
+        debug.profileend()
+    end
+)
+
+GameplayRuntime.TransactionReady = true
